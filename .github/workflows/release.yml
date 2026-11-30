@@ -1,0 +1,78 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    name: Build, Verify & Publish Release (Windows)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore solution
+        run: dotnet restore LongTimer.sln
+
+      - name: Build Release solution
+        run: dotnet build LongTimer.sln -c Release --no-restore
+
+      - name: Run xUnit tests
+        run: dotnet test LongTimer.sln -c Release --no-build --verbosity normal
+
+      - name: Run headless UI verification
+        run: |
+          $renderDir = Join-Path $env:RUNNER_TEMP "ui-render"
+          $exe = "src/LongTimer.App/bin/Release/net8.0-windows10.0.19041.0/LongTimer.exe"
+          $proc = Start-Process -FilePath $exe -ArgumentList @("--render", $renderDir, "1220") -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "UI verification failed with exit code $($proc.ExitCode)" }
+          Get-Content (Join-Path $renderDir "UI-validation.txt")
+
+      - name: Publish Windows Setup installer, portable ZIP & checksums
+        run: |
+          [xml]$props = Get-Content Directory.Build.props
+          $version = $props.Project.PropertyGroup.Version.Trim()
+          if (-not $version) { $version = "1.0.0" }
+
+          New-Item -ItemType Directory -Path artifacts/LongTimer-win-x64 -Force | Out-Null
+          dotnet publish src/LongTimer.App/LongTimer.App.csproj -c Release -r win-x64 --self-contained false -o artifacts/LongTimer-win-x64
+          Copy-Item README.md artifacts/LongTimer-win-x64/README.md -Force
+          Copy-Item LICENSE artifacts/LongTimer-win-x64/LICENSE -Force
+          Compress-Archive -Path artifacts/LongTimer-win-x64/* -DestinationPath artifacts/LongTimer-win-x64.zip -Force
+
+          New-Item -ItemType Directory -Path artifacts/publish-standalone -Force | Out-Null
+          dotnet publish src/LongTimer.App/LongTimer.App.csproj -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -o artifacts/publish-standalone
+          Copy-Item README.md artifacts/publish-standalone/README.md -Force
+          Copy-Item LICENSE artifacts/publish-standalone/LICENSE -Force
+
+          $iscc = @("C:\Program Files (x86)\Inno Setup 6\ISCC.exe", "C:\Program Files\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { throw "ISCC.exe not found on runner." }
+          & $iscc "/Q" "/DMyAppVersion=$version" "/DSourceDir=$((Resolve-Path 'artifacts/publish-standalone').Path)" "/DOutputDir=$((Resolve-Path 'artifacts').Path)" "installer/LongTimer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+
+          $setupName = "LongTimer-Setup-$version.exe"
+          $setupHash = (Get-FileHash "artifacts/$setupName" -Algorithm SHA256).Hash
+          $zipHash = (Get-FileHash "artifacts/LongTimer-win-x64.zip" -Algorithm SHA256).Hash
+          @(
+            "$setupHash  $setupName",
+            "$zipHash  LongTimer-win-x64.zip"
+          ) | Out-File -FilePath artifacts/SHA256SUMS.txt -Encoding ascii
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            artifacts/LongTimer-Setup-*.exe
+            artifacts/LongTimer-win-x64.zip
+            artifacts/SHA256SUMS.txt
