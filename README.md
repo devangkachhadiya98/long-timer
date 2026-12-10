@@ -87,8 +87,16 @@ End users do not need the .NET SDK or Visual Studio.
    - Includes the self-contained .NET 8 Windows Desktop runtime (works **100% offline**, zero prerequisite downloads).
    - Standard Setup Wizard: choose the install folder, toggle **Desktop shortcut**, **Start Menu shortcut**, and **Launch at Windows sign-in**, and uninstall cleanly via Windows **Apps & Features**.
    - Installing a newer version upgrades in place while preserving your saved timers, reminders, and settings in `%LOCALAPPDATA%\LongTimer\Data\settings.xml`.
-2. **Portable ZIP:** Download **`LongTimer-win-x64.zip`**, extract anywhere, and launch `LongTimer.exe` (requires [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)).
+2. **Portable ZIP:** Download **`LongTimer-win-x64.zip`**, extract anywhere, and launch `LongTimer.exe` (self-contained `win-x64`, zero external `.NET` runtime prerequisite).
 3. **User-Controlled Updates:** Long Timer stays **100% offline by default**. In **Settings -> Updates**, you can click **Check for updates** manually or optionally enable **Check for updates at startup**; the app never downloads or installs updates automatically.
+
+### Windows SmartScreen & Verification
+
+Pre-built GitHub Release binaries are currently **unsigned** (no commercial Authenticode certificate). On another PC:
+
+- **Checksum & Provenance:** Verify downloads against `SHA256SUMS.txt` (`Get-FileHash .\LongTimer-Setup-1.0.0.exe -Algorithm SHA256`) or check the GitHub build provenance (`gh attestation verify LongTimer-Setup-1.0.0.exe --owner <your-github-username>`).
+- **Windows Defender SmartScreen:** If Windows shows *"Windows protected your PC"*, click **More info -> Run anyway** after verifying the checksum/attestation.
+- **Windows 11 Smart App Control:** On clean Windows 11 installations with Smart App Control in **Evaluation** or **On** mode, unsigned executables may be blocked outright. In that case, build and run directly from source with `dotnet run --project src/LongTimer.App/LongTimer.App.csproj -c Release`.
 
 ---
 

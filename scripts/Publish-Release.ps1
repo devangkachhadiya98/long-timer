@@ -32,9 +32,10 @@ function Find-Iscc {
 
 $tempWork = Join-Path ([IO.Path]::GetTempPath()) ('LongTimer-Release-' + [Guid]::NewGuid().ToString('N'))
 $buildDir = Join-Path $tempWork 'build'
+$publishBuildDir = Join-Path $tempWork 'publish-build'
 $renderDir = Join-Path $tempWork 'render'
-$publishPortableDir = Join-Path $tempWork 'publish-portable'
 $publishStandaloneDir = Join-Path $tempWork 'publish-standalone'
+$zipStagingDir = Join-Path $tempWork 'zip-staging'
 
 try {
     Write-Host '1/5 Building Release solution...' -ForegroundColor Cyan
@@ -57,40 +58,39 @@ try {
     $lines = Get-Content $validationFile
     Write-Host "UI checks passed: $($lines.Count)" -ForegroundColor Green
 
-    Write-Host '4/5 Publishing portable win-x64 ZIP...' -ForegroundColor Cyan
+    Write-Host '4/5 Publishing self-contained win-x64 bundle & portable ZIP...' -ForegroundColor Cyan
     New-Item -ItemType Directory -Path $artifactsRoot -Force | Out-Null
-    New-Item -ItemType Directory -Path $publishPortableDir -Force | Out-Null
+    New-Item -ItemType Directory -Path $publishStandaloneDir -Force | Out-Null
+    New-Item -ItemType Directory -Path $zipStagingDir -Force | Out-Null
     if (Test-Path $zipPath) { Remove-Item -Force $zipPath }
 
-    dotnet publish $appProject -c Release -r win-x64 --self-contained false --artifacts-path $buildDir -o $publishPortableDir
-    if ($LASTEXITCODE -ne 0) { throw 'Portable dotnet publish failed.' }
-
-    Copy-Item (Join-Path $repoRoot 'README.md') (Join-Path $publishPortableDir 'README.md') -Force
-    Copy-Item (Join-Path $repoRoot 'LICENSE') (Join-Path $publishPortableDir 'LICENSE') -Force
-    Compress-Archive -Path (Join-Path $publishPortableDir '*') -DestinationPath $zipPath -Force
-
-    Write-Host '5/5 Publishing self-contained bundle & compiling Windows Setup installer...' -ForegroundColor Cyan
-    $iscc = Find-Iscc
-    if (-not $iscc) { throw 'Inno Setup compiler (ISCC.exe) not found. Install JRSoftware.InnoSetup to build Setup.exe.' }
-
-    New-Item -ItemType Directory -Path $publishStandaloneDir -Force | Out-Null
-    if (Test-Path $setupExePath) { Remove-Item -Force $setupExePath }
-
-    dotnet publish $appProject -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true --artifacts-path $buildDir -o $publishStandaloneDir
+    dotnet publish $appProject -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -p:ContinuousIntegrationBuild=true -p:DebugType=none -p:DebugSymbols=false --artifacts-path $publishBuildDir -o $publishStandaloneDir
     if ($LASTEXITCODE -ne 0) { throw 'Self-contained dotnet publish failed.' }
+
+    # Remove debug symbols from end-user distribution packages
+    Get-ChildItem -Path $publishStandaloneDir -Filter '*.pdb' -Recurse | Remove-Item -Force
 
     Copy-Item (Join-Path $repoRoot 'README.md') (Join-Path $publishStandaloneDir 'README.md') -Force
     Copy-Item (Join-Path $repoRoot 'LICENSE') (Join-Path $publishStandaloneDir 'LICENSE') -Force
 
+    Copy-Item -Path (Join-Path $publishStandaloneDir '*') -Destination $zipStagingDir -Recurse -Force
+    Compress-Archive -Path (Join-Path $zipStagingDir '*') -DestinationPath $zipPath -CompressionLevel Optimal -Force
+
+    Write-Host '5/5 Compiling Windows Setup installer...' -ForegroundColor Cyan
+    $iscc = Find-Iscc
+    if (-not $iscc) { throw 'Inno Setup compiler (ISCC.exe) not found. Install JRSoftware.InnoSetup to build Setup.exe.' }
+
+    if (Test-Path $setupExePath) { Remove-Item -Force $setupExePath }
+
     & $iscc "/Q" "/DMyAppVersion=$appVersion" "/DSourceDir=$publishStandaloneDir" "/DOutputDir=$artifactsRoot" $issPath
     if ($LASTEXITCODE -ne 0) { throw "ISCC installer build failed with exit code $LASTEXITCODE." }
 
-    $setupHash = (Get-FileHash $setupExePath -Algorithm SHA256).Hash
-    $zipHash = (Get-FileHash $zipPath -Algorithm SHA256).Hash
-    @(
+    $setupHash = (Get-FileHash $setupExePath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $zipHash = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    [System.IO.File]::WriteAllLines($checksumsPath, @(
         "$setupHash  $setupExeName",
         "$zipHash  LongTimer-win-x64.zip"
-    ) | Out-File -FilePath $checksumsPath -Encoding ascii
+    ), [System.Text.UTF8Encoding]::new($false))
 
     Write-Host ''
     Write-Host "Windows Installer ready: $setupExePath" -ForegroundColor Green

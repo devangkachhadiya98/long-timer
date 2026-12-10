@@ -4,9 +4,16 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build and attach (for example, v1.0.0)"
+        required: true
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   release-windows:
@@ -21,6 +28,27 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Verify tagged version matches Directory.Build.props
+        shell: pwsh
+        run: |
+          [xml]$props = Get-Content Directory.Build.props
+          $propVersion = ($props.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1).Trim()
+          $rawTag = "${{ inputs.tag }}"
+          if ([string]::IsNullOrWhiteSpace($rawTag)) { $rawTag = "${{ github.ref_name }}" }
+          if ($rawTag -notmatch '^v\d+\.\d+\.\d+') {
+            throw "Expected semantic version tag starting with 'v', got '$rawTag'."
+          }
+          if ("v$propVersion" -ne $rawTag) {
+            throw "Tag '$rawTag' does not match Directory.Build.props version 'v$propVersion'."
+          }
+
+      - name: Ensure Inno Setup 6 is installed
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ISCC.exe -ErrorAction SilentlyContinue) -and -not (Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe') -and -not (Test-Path 'C:\Program Files\Inno Setup 6\ISCC.exe')) {
+            choco install innosetup --no-progress -y
+          }
+
       - name: Restore solution
         run: dotnet restore LongTimer.sln
 
@@ -31,6 +59,7 @@ jobs:
         run: dotnet test LongTimer.sln -c Release --no-build --verbosity normal
 
       - name: Run headless UI verification
+        shell: pwsh
         run: |
           $renderDir = Join-Path $env:RUNNER_TEMP "ui-render"
           $exe = "src/LongTimer.App/bin/Release/net8.0-windows10.0.19041.0/LongTimer.exe"
@@ -38,39 +67,44 @@ jobs:
           if ($proc.ExitCode -ne 0) { throw "UI verification failed with exit code $($proc.ExitCode)" }
           Get-Content (Join-Path $renderDir "UI-validation.txt")
 
-      - name: Publish Windows Setup installer, portable ZIP & checksums
+      - name: Publish Windows Setup installer, self-contained ZIP & checksums
+        shell: pwsh
         run: |
           [xml]$props = Get-Content Directory.Build.props
           $version = $props.Project.PropertyGroup.Version.Trim()
           if (-not $version) { $version = "1.0.0" }
 
-          New-Item -ItemType Directory -Path artifacts/LongTimer-win-x64 -Force | Out-Null
-          dotnet publish src/LongTimer.App/LongTimer.App.csproj -c Release -r win-x64 --self-contained false -o artifacts/LongTimer-win-x64
-          Copy-Item README.md artifacts/LongTimer-win-x64/README.md -Force
-          Copy-Item LICENSE artifacts/LongTimer-win-x64/LICENSE -Force
-          Compress-Archive -Path artifacts/LongTimer-win-x64/* -DestinationPath artifacts/LongTimer-win-x64.zip -Force
-
           New-Item -ItemType Directory -Path artifacts/publish-standalone -Force | Out-Null
-          dotnet publish src/LongTimer.App/LongTimer.App.csproj -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -o artifacts/publish-standalone
+          dotnet publish src/LongTimer.App/LongTimer.App.csproj -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -p:ContinuousIntegrationBuild=true -p:DebugType=none -p:DebugSymbols=false --artifacts-path artifacts/publish-build -o artifacts/publish-standalone
+          Get-ChildItem -Path artifacts/publish-standalone -Filter '*.pdb' -Recurse | Remove-Item -Force
           Copy-Item README.md artifacts/publish-standalone/README.md -Force
           Copy-Item LICENSE artifacts/publish-standalone/LICENSE -Force
+          Compress-Archive -Path artifacts/publish-standalone/* -DestinationPath artifacts/LongTimer-win-x64.zip -CompressionLevel Optimal -Force
 
-          $iscc = @("C:\Program Files (x86)\Inno Setup 6\ISCC.exe", "C:\Program Files\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          $iscc = @((Get-Command ISCC.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -ErrorAction SilentlyContinue), "C:\Program Files (x86)\Inno Setup 6\ISCC.exe", "C:\Program Files\Inno Setup 6\ISCC.exe") | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
           if (-not $iscc) { throw "ISCC.exe not found on runner." }
           & $iscc "/Q" "/DMyAppVersion=$version" "/DSourceDir=$((Resolve-Path 'artifacts/publish-standalone').Path)" "/DOutputDir=$((Resolve-Path 'artifacts').Path)" "installer/LongTimer.iss"
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
 
           $setupName = "LongTimer-Setup-$version.exe"
-          $setupHash = (Get-FileHash "artifacts/$setupName" -Algorithm SHA256).Hash
-          $zipHash = (Get-FileHash "artifacts/LongTimer-win-x64.zip" -Algorithm SHA256).Hash
-          @(
+          $setupHash = (Get-FileHash "artifacts/$setupName" -Algorithm SHA256).Hash.ToLowerInvariant()
+          $zipHash = (Get-FileHash "artifacts/LongTimer-win-x64.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          [System.IO.File]::WriteAllLines("artifacts/SHA256SUMS.txt", @(
             "$setupHash  $setupName",
             "$zipHash  LongTimer-win-x64.zip"
-          ) | Out-File -FilePath artifacts/SHA256SUMS.txt -Encoding ascii
+          ), [System.Text.UTF8Encoding]::new($false))
+
+      - name: Generate Artifact Attestations
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            artifacts/LongTimer-Setup-*.exe
+            artifacts/LongTimer-win-x64.zip
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
           generate_release_notes: true
           files: |
             artifacts/LongTimer-Setup-*.exe
