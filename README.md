@@ -7,9 +7,7 @@ A native **.NET 8** Windows desktop application for long-horizon countdowns, rec
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20%7C%20Core%20Linux-0078D6?logo=windows&logoColor=white)
 ![Tests](https://img.shields.io/badge/Tests-xUnit-2ea44f)
 ![License](https://img.shields.io/badge/License-All%20Rights%20Reserved-red)
-<!-- After pushing to GitHub, uncomment and replace <your-github-username>/<repo-name>:
-[![CI](https://github.com/<your-github-username>/<repo-name>/actions/workflows/ci.yml/badge.svg)](https://github.com/<your-github-username>/<repo-name>/actions/workflows/ci.yml)
--->
+[![CI](https://github.com/devangkachhadiya98/long-timer/actions/workflows/ci.yml/badge.svg)](https://github.com/devangkachhadiya98/long-timer/actions/workflows/ci.yml)
 
 ![Long Timer Dashboard and Floating Overlay](docs/screenshots/hero-showcase.png)
 
@@ -83,7 +81,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for state machines, sequence di
 
 End users do not need the .NET SDK or Visual Studio.
 
-1. **Windows Installer (Recommended):** Download **`LongTimer-Setup-1.0.0.exe`** from [GitHub Releases](https://github.com/<your-github-username>/long-timer/releases) and run it:
+1. **Windows Installer (Recommended):** Download **`LongTimer-Setup-1.0.0.exe`** from [GitHub Releases](https://github.com/devangkachhadiya98/long-timer/releases) and run it:
    - Includes the self-contained .NET 8 Windows Desktop runtime (works **100% offline**, zero prerequisite downloads).
    - Standard Setup Wizard: choose the install folder, toggle **Desktop shortcut**, **Start Menu shortcut**, and **Launch at Windows sign-in**, and uninstall cleanly via Windows **Apps & Features**.
    - Installing a newer version upgrades in place while preserving your saved timers, reminders, and settings in `%LOCALAPPDATA%\LongTimer\Data\settings.xml`.
@@ -94,7 +92,7 @@ End users do not need the .NET SDK or Visual Studio.
 
 Pre-built GitHub Release binaries are currently **unsigned** (no commercial Authenticode certificate). On another PC:
 
-- **Checksum & Provenance:** Verify downloads against `SHA256SUMS.txt` (`Get-FileHash .\LongTimer-Setup-1.0.0.exe -Algorithm SHA256`) or check the GitHub build provenance (`gh attestation verify LongTimer-Setup-1.0.0.exe --owner <your-github-username>`).
+- **Checksum & Provenance:** Verify downloads against `SHA256SUMS.txt` (`Get-FileHash .\LongTimer-Setup-1.0.0.exe -Algorithm SHA256`) or check the GitHub build provenance (`gh attestation verify LongTimer-Setup-1.0.0.exe --owner devangkachhadiya98`).
 - **Windows Defender SmartScreen:** If Windows shows *"Windows protected your PC"*, click **More info -> Run anyway** after verifying the checksum/attestation.
 - **Windows 11 Smart App Control:** On clean Windows 11 installations with Smart App Control in **Evaluation** or **On** mode, unsigned executables may be blocked outright. In that case, build and run directly from source with `dotnet run --project src/LongTimer.App/LongTimer.App.csproj -c Release`.
 
@@ -108,7 +106,7 @@ Pre-built GitHub Release binaries are currently **unsigned** (no commercial Auth
 
 ### Build and Run (Windows)
 ```powershell
-git clone https://github.com/<your-github-username>/long-timer.git
+git clone https://github.com/devangkachhadiya98/long-timer.git
 cd long-timer
 
 # Build and run the unit test suite
