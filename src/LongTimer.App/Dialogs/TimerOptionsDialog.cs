@@ -36,7 +36,8 @@ namespace LongTimer
             targetTimer = timer;
             Text = "Edit timer";
             Font = new Font("Segoe UI", 10);
-            BackColor = Color.White;
+            BackColor = UI.CardBg;
+            UI.SetSurface(this, SurfaceRole.Card);
             ForeColor = UI.Green;
             ClientSize = new Size(650, 635);
             Padding = new Padding(16);
@@ -48,12 +49,12 @@ namespace LongTimer
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = MinimizeBox = false;
 
-            sections = new TabControl { Dock = DockStyle.Fill };
-            var timing = new TabPage("Timer") { BackColor = Color.White };
-            var schedulePage = new TabPage("Repeat");
-            var alerts = new TabPage("Alerts") { BackColor = Color.White };
-            var updatesPage = new TabPage("Status updates");
-            var activitiesPage = new TabPage("Activities");
+            sections = new ThemedTabControl { Dock = DockStyle.Fill };
+            var timing = new TabPage("Timer") { BackColor = UI.CardBg };
+            var schedulePage = new TabPage("Repeat") { BackColor = UI.CardBg };
+            var alerts = new TabPage("Alerts") { BackColor = UI.CardBg };
+            var updatesPage = new TabPage("Status updates") { BackColor = UI.CardBg };
+            var activitiesPage = new TabPage("Activities") { BackColor = UI.CardBg };
             sections.TabPages.AddRange(new[] { timing, schedulePage, alerts, updatesPage, activitiesPage });
             Controls.Add(sections);
 
@@ -71,7 +72,7 @@ namespace LongTimer
 
             var banner = new Panel
             {
-                BackColor = UI.Paper,
+                BackColor = UI.CardAltBg,
                 Width = 572,
                 Padding = new Padding(12, 8, 12, 8),
                 Margin = new Padding(0, 0, 0, 8),
@@ -79,16 +80,18 @@ namespace LongTimer
                 MinimumSize = new Size(572, 0),
                 MaximumSize = new Size(572, 0)
             };
+            UI.SetSurface(banner, SurfaceRole.CardAlt);
             var bannerLayout = new FlowLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 FlowDirection = FlowDirection.TopDown,
                 WrapContents = false,
                 AutoSize = true,
-                BackColor = UI.Paper,
+                BackColor = UI.CardAltBg,
                 Margin = Padding.Empty,
                 Padding = Padding.Empty
             };
+            UI.SetSurface(bannerLayout, SurfaceRole.CardAlt);
             bannerPrimary = new Label
             {
                 AutoSize = true,
@@ -97,6 +100,7 @@ namespace LongTimer
                 UseMnemonic = false,
                 Margin = new Padding(0, 0, 0, 2)
             };
+            UI.SetTone(bannerPrimary, LabelTone.Primary);
             bannerSecondary = new Label
             {
                 AutoSize = true,
@@ -105,6 +109,7 @@ namespace LongTimer
                 UseMnemonic = false,
                 Margin = Padding.Empty
             };
+            UI.SetTone(bannerSecondary, LabelTone.Muted);
             bannerLayout.Controls.Add(bannerPrimary);
             bannerLayout.Controls.Add(bannerSecondary);
             banner.Controls.Add(bannerLayout);
@@ -217,7 +222,8 @@ namespace LongTimer
 
             alertsStack.Controls.Add(UI.Label("Break reminders", 13));
             breaksEditor = new BreakReminderOptions(timer.Breaks.Select(entry => entry.AfterMinutes), true);
-            var breaksHost = new Panel { Width = 568, Height = 205, BackColor = Color.White, Margin = Padding.Empty };
+            var breaksHost = new Panel { Width = 568, Height = 205, BackColor = UI.CardBg, Margin = Padding.Empty };
+            UI.SetSurface(breaksHost, SurfaceRole.Card);
             Embed(breaksHost, breaksEditor);
             alertsStack.Controls.Add(breaksHost);
 
@@ -282,6 +288,7 @@ namespace LongTimer
             CancelButton = cancel;
             Controls.Add(footer);
 
+            UI.ApplyControlTree(this);
             RefreshInterconnections();
         }
 
@@ -347,7 +354,7 @@ namespace LongTimer
                 var amount = ReadAddAmount();
                 if (amount < TimeSpan.FromSeconds(1) || currentRemaining > Countdown.Maximum - amount)
                 {
-                    timingPreview.ForeColor = Color.FromArgb(158, 47, 56);
+                    timingPreview.ForeColor = UI.Danger;
                     timingPreview.Text = amount < TimeSpan.FromSeconds(1)
                         ? "Enter at least 1 second to add."
                         : "Adding this amount would exceed the 1,000,000-day limit.";
@@ -358,7 +365,7 @@ namespace LongTimer
                     effectiveDuration = targetTimer.Finished ? amount : TimeSpan.FromTicks(Math.Min(Countdown.Maximum.Ticks, targetTimer.DurationTicks + amount.Ticks));
                     if (effectiveFinishUtc.HasValue)
                         effectiveFinishUtc = now.Add(effectiveRemaining);
-                    timingPreview.ForeColor = UI.Teal;
+                    timingPreview.ForeColor = UI.StatusRunningFg;
                     timingPreview.Text = "Adds " + Countdown.Format(amount) + "  ·  New remaining: " + Countdown.Format(effectiveRemaining);
                 }
             }
@@ -368,7 +375,7 @@ namespace LongTimer
                 var nextDuration = ReadNewDuration();
                 if (nextDuration < TimeSpan.FromSeconds(1) || nextDuration > Countdown.Maximum)
                 {
-                    timingPreview.ForeColor = Color.FromArgb(158, 47, 56);
+                    timingPreview.ForeColor = UI.Danger;
                     timingPreview.Text = "Use a duration from 1 second to 1,000,000 days.";
                 }
                 else
@@ -377,7 +384,7 @@ namespace LongTimer
                     effectiveRemaining = nextDuration;
                     effectiveFinishUtc = targetTimer.Running ? (DateTime?)now.Add(nextDuration) : null;
                     schedule.SyncDuration(nextDuration);
-                    timingPreview.ForeColor = UI.Teal;
+                    timingPreview.ForeColor = UI.StatusRunningFg;
                     timingPreview.Text = targetTimer.Running
                         ? "New total duration: " + Countdown.Format(nextDuration) + " (restarts from now)"
                         : "New total duration: " + Countdown.Format(nextDuration);
@@ -397,12 +404,12 @@ namespace LongTimer
                     effectiveRemaining = span;
                     effectiveDuration = TimeSpan.FromTicks(used + span.Ticks);
                     effectiveFinishUtc = deadline;
-                    timingPreview.ForeColor = UI.Teal;
+                    timingPreview.ForeColor = UI.StatusRunningFg;
                     timingPreview.Text = "Finishes " + deadline.ToLocalTime().ToString("g") + "  ·  " + Countdown.Format(span) + " left";
                 }
                 catch (ArgumentException ex)
                 {
-                    timingPreview.ForeColor = Color.FromArgb(158, 47, 56);
+                    timingPreview.ForeColor = UI.Danger;
                     timingPreview.Text = ex.Message;
                 }
             }

@@ -69,7 +69,8 @@ namespace LongTimer
             this.canDisable = canDisable;
             Text = "Repeat schedule";
             Font = new Font("Segoe UI", 10);
-            BackColor = Color.White;
+            BackColor = UI.CardBg;
+            UI.SetSurface(this, SurfaceRole.Card);
             ForeColor = UI.Green;
             ClientSize = new Size(585, 430);
             Padding = embedded ? new Padding(16, 12, 16, 8) : new Padding(20);
@@ -82,7 +83,8 @@ namespace LongTimer
             MaximizeBox = MinimizeBox = false;
 
             var stack = UI.Stack();
-            stack.BackColor = Color.White;
+            stack.BackColor = UI.CardBg;
+            UI.SetSurface(stack, SurfaceRole.Card);
             repeat = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
             repeat.Items.AddRange(new[] { "Every day", "Weekdays", "Weekends", "Selected days" });
             if (canDisable)
@@ -147,12 +149,14 @@ namespace LongTimer
             notify = new CheckBox { Text = "Notify me when each run starts", AutoSize = true, Checked = current != null && current.NotifyAtStart };
             stack.Controls.Add(notify);
             nextRunLabel = UI.Label("", 10);
-            nextRunLabel.ForeColor = UI.Teal;
+            nextRunLabel.ForeColor = UI.StatusRunningFg;
+            UI.SetTone(nextRunLabel, LabelTone.Accent);
             stack.Controls.Add(nextRunLabel);
             var hint = UI.Label("A new run replaces any unfinished run.", 9);
             stack.Controls.Add(hint);
             error = UI.Label("", 10);
-            error.ForeColor = Color.FromArgb(158, 47, 56);
+            error.ForeColor = UI.Danger;
+            UI.SetTone(error, LabelTone.Danger);
             stack.Controls.Add(error);
             var save = UI.Primary(canDisable ? "Save schedule" : "Create repeating timer", (o, e) => Accept());
             var cancel = UI.Button("Cancel", (o, e) => DialogResult = DialogResult.Cancel);
@@ -202,6 +206,7 @@ namespace LongTimer
             seconds.ValueChanged += onDurationChanged;
 
             update();
+            UI.ApplyControlTree(this);
             if (!embedded)
                 error.TextChanged += (o, e) => UI.FitDialogToStack(this, stack);
             if (!embedded)

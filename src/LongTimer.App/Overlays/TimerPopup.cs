@@ -8,8 +8,8 @@ namespace LongTimer
 {
     internal sealed partial class TimerPopup : Form
     {
-        internal static readonly Color Surface = TimerOverviewCard.Surface;
-        internal static readonly Color TimeColor = Color.FromArgb(237, 246, 252);
+        internal static Color Surface { get { return UI.HeroSurface; } }
+        internal static Color TimeColor { get { return UI.HeroBrightText; } }
         readonly bool clickThrough;
         bool dragging;
         Point dragOrigin, windowOrigin;

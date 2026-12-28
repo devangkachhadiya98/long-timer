@@ -16,6 +16,14 @@ namespace LongTimer
         public List<string> Ids = new List<string>();
     }
 
+    /// <summary>Application color theme preference.</summary>
+    public enum AppThemeMode
+    {
+        System = 0,
+        Light = 1,
+        Dark = 2
+    }
+
     /// <summary>Root serializable application state holding timers, reminders, trackers, and preferences.</summary>
     public partial class AppState
     {
@@ -24,6 +32,7 @@ namespace LongTimer
         public PopupPlace StopwatchWindow;
         public int StopwatchPopupStyle = 1;
         public bool RestoreWindows;
+        public AppThemeMode ThemeMode = AppThemeMode.System;
         public int AccentArgb;
         public DateTime LastStatusBootUtc;
         public int PopupStyle;

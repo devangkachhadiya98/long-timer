@@ -38,6 +38,7 @@ namespace LongTimer.Core.Tests
 
                 var state = new AppState
                 {
+                    ThemeMode = AppThemeMode.Dark,
                     AccentArgb = 123,
                     LastStatusBootUtc = Now,
                     AlertSound = NotificationSound.Alarm,
@@ -49,6 +50,7 @@ namespace LongTimer.Core.Tests
                 Store.Save(path, state);
                 var loaded = Store.Load(path);
 
+                Assert.Equal(AppThemeMode.Dark, loaded.ThemeMode);
                 Assert.Equal(123, loaded.AccentArgb);
                 Assert.Equal(Now, loaded.LastStatusBootUtc);
                 Assert.Equal(NotificationSound.Alarm, loaded.AlertSound);
@@ -189,6 +191,35 @@ namespace LongTimer.Core.Tests
 
                 Assert.Throws<InvalidDataException>(() => Store.Import(path));
                 Assert.Throws<InvalidDataException>(() => Store.Validate(new AppState { Snoozes = null }));
+            }
+            finally
+            {
+                Cleanup(path);
+            }
+        }
+
+        [Fact]
+        public void StateStore_DefaultsLegacyXmlWithoutThemeModeToSystemAndRejectsInvalidThemeMode()
+        {
+            string path = TempXmlPath("theme-mode");
+            try
+            {
+                string legacyXml = @"<?xml version=""1.0"" encoding=""utf-8""?>
+<AppState>
+  <AccentArgb>-9814367</AccentArgb>
+  <Timers />
+</AppState>";
+                File.WriteAllText(path, legacyXml);
+
+                var loaded = Store.Load(path);
+                Assert.Equal(AppThemeMode.System, loaded.ThemeMode);
+                Assert.Equal(-9814367, loaded.AccentArgb);
+
+                var lightState = new AppState { ThemeMode = AppThemeMode.Light };
+                Store.Save(path, lightState);
+                Assert.Equal(AppThemeMode.Light, Store.Load(path).ThemeMode);
+
+                Assert.Throws<InvalidDataException>(() => Store.Validate(new AppState { ThemeMode = (AppThemeMode)99 }));
             }
             finally
             {

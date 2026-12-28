@@ -31,7 +31,8 @@ namespace LongTimer
             offsets = new SortedSet<int>(current);
             Text = "Break reminders";
             Font = new Font("Segoe UI", 10);
-            BackColor = Color.White;
+            BackColor = UI.CardBg;
+            UI.SetSurface(this, SurfaceRole.Card);
             ForeColor = UI.Green;
             ClientSize = embedded ? new Size(560, 215) : new Size(420, 375);
             Padding = embedded ? Padding.Empty : new Padding(20);
@@ -43,7 +44,8 @@ namespace LongTimer
             HandleCreated += (o, e) => UI.MatchTitleBar(this);
 
             var stack = UI.Stack();
-            stack.BackColor = Color.White;
+            stack.BackColor = UI.CardBg;
+            UI.SetSurface(stack, SurfaceRole.Card);
             stack.AutoScroll = !embedded;
             if (!embedded)
                 stack.Controls.Add(UI.Label("Time from the start of each run", 11));
@@ -100,6 +102,7 @@ namespace LongTimer
             }
             Controls.Add(stack);
             remove.Enabled = false;
+            UI.ApplyControlTree(this);
             RefreshEntries();
         }
 
@@ -114,19 +117,22 @@ namespace LongTimer
             int offset = (int)hours.Value * 60 + (int)minutes.Value;
             if (offset < 1 || offset > BreakReminder.MaximumMinutes)
             {
-                feedback.ForeColor = Color.FromArgb(158, 47, 56);
+                feedback.ForeColor = UI.Danger;
+                UI.SetTone(feedback, LabelTone.Danger);
                 feedback.Text = "Enter a break time of at least 1 minute.";
                 return;
             }
             if (offsets.Contains(offset))
             {
-                feedback.ForeColor = Color.FromArgb(158, 47, 56);
+                feedback.ForeColor = UI.Danger;
+                UI.SetTone(feedback, LabelTone.Danger);
                 feedback.Text = "A break is already scheduled at that time.";
                 return;
             }
             if (offsets.Count >= 64)
             {
-                feedback.ForeColor = Color.FromArgb(158, 47, 56);
+                feedback.ForeColor = UI.Danger;
+                UI.SetTone(feedback, LabelTone.Danger);
                 feedback.Text = "This timer already has 64 break reminders.";
                 return;
             }
@@ -146,12 +152,14 @@ namespace LongTimer
         {
             if (timerDuration >= TimeSpan.FromMinutes(1) && offsets.Any(offset => offset >= timerDuration.TotalMinutes))
             {
-                feedback.ForeColor = Color.FromArgb(158, 47, 56);
+                feedback.ForeColor = UI.Danger;
+                UI.SetTone(feedback, LabelTone.Danger);
                 feedback.Text = "Note: breaks at or past the timer duration will not fire unless extended.";
             }
             else
             {
                 feedback.ForeColor = UI.Muted;
+                UI.SetTone(feedback, LabelTone.Muted);
                 feedback.Text = embedded
                     ? "Time from the start of each run; leaves the countdown running."
                     : "Break reminders leave the countdown running.";

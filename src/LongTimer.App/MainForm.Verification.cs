@@ -575,9 +575,85 @@ namespace LongTimer
             using (var timeEditor = new ScheduleEditor(new StatusSchedule()))
                 RenderWindow(timeEditor, Path.Combine(folder, "Status time.png"));
 
-            state.AccentArgb = accents[2].ToArgb();
+            // Verify grid header selection colors never revert to OS highlight blue
+            foreach (var gridEntry in new[] { Tuple.Create("timerGrid", timerGrid), Tuple.Create("reminderGrid", reminderGrid), Tuple.Create("historyGrid", historyGrid) })
+            {
+                var header = gridEntry.Item2.ColumnHeadersDefaultCellStyle;
+                check(header.SelectionBackColor == header.BackColor && header.SelectionForeColor == header.ForeColor,
+                    gridEntry.Item1 + " column header selection matches header background and foreground");
+                check(UI.ContrastRatio(header.ForeColor, header.BackColor) >= 4.5,
+                    gridEntry.Item1 + " column header meets WCAG AA contrast");
+            }
+
+            // Sweep all 10 (Light/Dark x 5 Accent) combinations for live propagation and WCAG contrast
+            foreach (var mode in new[] { AppThemeMode.Light, AppThemeMode.Dark })
+            {
+                foreach (var preset in UI.Accents)
+                {
+                    state.ThemeMode = mode;
+                    state.AccentArgb = preset.Primary.ToArgb();
+                    ApplyAppearance();
+                    string label = mode + "/" + preset.Name;
+
+                    check(UI.Teal == preset.Primary && UI.IsDark == (mode == AppThemeMode.Dark), label + " activates expected mode and accent");
+                    foreach (var g in new[] { timerGrid, reminderGrid, historyGrid })
+                    {
+                        check(g.DefaultCellStyle.SelectionBackColor == UI.SelectionBg &&
+                              g.DefaultCellStyle.SelectionForeColor == UI.SelectionFg &&
+                              g.ColumnHeadersDefaultCellStyle.SelectionBackColor == UI.GridHeaderBg &&
+                              g.ColumnHeadersDefaultCellStyle.SelectionForeColor == UI.GridHeaderFg,
+                            label + " updates grid selection and header styles");
+                    }
+                    check(clock.ForeColor == UI.BrightAccent && swLabel.ForeColor == UI.BrightAccent, label + " updates clock and stopwatch accents");
+                    check(editor.BackColor == UI.CardBg && editor.ForeColor == UI.Green, label + " updates New timer dialog surfaces");
+
+                    check(UI.ContrastRatio(UI.ContrastTextOn(UI.Teal), UI.Teal) >= 4.5, label + " primary button contrast >= 4.5");
+                    check(UI.ContrastRatio(UI.Green, UI.ButtonBg) >= 4.5, label + " secondary button contrast >= 4.5");
+                    check(UI.ContrastRatio(UI.Green, UI.CardBg) >= 7.0, label + " card text contrast >= 7.0");
+                    check(UI.ContrastRatio(UI.Muted, UI.CardBg) >= 4.5, label + " muted text contrast >= 4.5");
+                    check(UI.ContrastRatio(UI.GridHeaderFg, UI.GridHeaderBg) >= 4.5, label + " grid header contrast >= 4.5");
+                    check(UI.ContrastRatio(UI.SelectionFg, UI.SelectionBg) >= 4.5, label + " grid selection contrast >= 4.5");
+                    check(UI.ContrastRatio(UI.BrightAccent, UI.HeroSurface) >= 4.5, label + " hero accent contrast >= 4.5");
+                    check(UI.ContrastRatio(UI.HeroBrightText, UI.HeroSurface) >= 7.0, label + " hero title contrast >= 7.0");
+                    check(UI.ContrastRatio(UI.HeroCaption, UI.HeroSurface) >= 4.5, label + " hero caption contrast >= 4.5");
+                    check(UI.ContrastRatio(Color.White, UI.NavSelectedBg) >= 4.5, label + " sidebar active nav contrast >= 4.5");
+                }
+            }
+
+            // Confirm an open floating overlay repaints cleanly on theme switch
+            ShowPopups(state.Timers.Take(1).Select(t => t.Id).ToList(), true);
+            state.ThemeMode = AppThemeMode.Dark;
+            state.AccentArgb = UI.Accents[2].Primary.ToArgb(); // Violet
             ApplyAppearance();
-            check(UI.Teal.ToArgb() == accents[2].ToArgb(), "appearance changes control accent");
+            check(popups.Count == 1 && popups[0].PublishOverlay(), "open floating popup refreshes on live theme change");
+            ClosePopups();
+
+            // Render Dark + Violet and Light + Violet theme captures for visual QA
+            Action<int, string> captureTab = (tabIndex, fileName) =>
+            {
+                tabs.SelectedIndex = tabIndex;
+                UpdateNavigation();
+                PerformLayout();
+                tabs.PerformLayout();
+                using (var bitmap = new Bitmap(Width, Height))
+                {
+                    DrawToBitmap(bitmap, new Rectangle(Point.Empty, Size));
+                    bitmap.Save(Path.Combine(folder, fileName), System.Drawing.Imaging.ImageFormat.Png);
+                }
+            };
+            captureTab(0, "Timers-Dark-Violet.png");
+            captureTab(5, "Settings-Dark-Violet.png");
+            using (var darkEdit = new TimerOptions(Selected(), state.AlertSound, PreviewNotificationSound, state.Trackers))
+                RenderWindow(darkEdit, Path.Combine(folder, "Edit-Timer-Dark-Violet.png"));
+            using (var darkTracker = new TrackerWindow(state.Trackers, state.Trackers[0].Id, () => { }))
+                RenderWindow(darkTracker, Path.Combine(folder, "Trackers-Dark-Violet.png"));
+
+            state.ThemeMode = AppThemeMode.Light;
+            state.AccentArgb = UI.Accents[2].Primary.ToArgb(); // Violet
+            ApplyAppearance();
+            captureTab(0, "Timers-Light-Violet.png");
+
+            state.ThemeMode = AppThemeMode.Light;
             state.AccentArgb = 0;
             ApplyAppearance();
 

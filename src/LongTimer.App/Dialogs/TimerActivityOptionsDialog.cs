@@ -27,7 +27,8 @@ namespace LongTimer
             items = current.Select(item => item.Copy()).ToList();
             Text = "Timer activities";
             Font = new Font("Segoe UI", 10);
-            BackColor = Color.White;
+            BackColor = UI.CardBg;
+            UI.SetSurface(this, SurfaceRole.Card);
             ForeColor = UI.Green;
             ClientSize = new Size(585, 360);
             MinimumSize = embedded ? Size.Empty : new Size(500, 260);
@@ -51,6 +52,7 @@ namespace LongTimer
                 HideSelection = false,
                 AccessibleName = "Activities in this timer"
             };
+            UI.StyleListView(list);
             list.Columns.Add("Activity", 170);
             list.Columns.Add("Start (local)", 135);
             list.Columns.Add("Finish (local)", 135);
@@ -88,6 +90,7 @@ namespace LongTimer
                 AcceptButton = save;
                 CancelButton = cancel;
             }
+            UI.ApplyControlTree(this);
             RefreshItems();
         }
 
@@ -138,12 +141,14 @@ namespace LongTimer
 
             if (hasOutside)
             {
-                note.ForeColor = Color.FromArgb(158, 47, 56);
+                note.ForeColor = UI.Danger;
+                UI.SetTone(note, LabelTone.Danger);
                 note.Text = "Warning: activities starting after this timer finishes will not notify.";
             }
             else
             {
                 note.ForeColor = UI.Muted;
+                UI.SetTone(note, LabelTone.Muted);
                 note.Text = "Activity alerts are delivered while this timer is running.";
             }
         }
@@ -182,7 +187,8 @@ namespace LongTimer
         {
             Text = item == null ? "Add activity" : "Edit activity";
             Font = new Font("Segoe UI", 10);
-            BackColor = Color.White;
+            BackColor = UI.CardBg;
+            UI.SetSurface(this, SurfaceRole.Card);
             ForeColor = UI.Green;
             ClientSize = new Size(435, 390);
             Padding = new Padding(20);
@@ -193,7 +199,8 @@ namespace LongTimer
             StartPosition = FormStartPosition.CenterParent;
             HandleCreated += (o, e) => UI.MatchTitleBar(this);
             var stack = UI.Stack();
-            stack.BackColor = Color.White;
+            stack.BackColor = UI.CardBg;
+            UI.SetSurface(stack, SurfaceRole.Card);
 
             DateTime start, finish;
             if (item != null)
@@ -229,7 +236,8 @@ namespace LongTimer
             onFinish = new CheckBox { Text = "Notify at finish", Checked = item == null || item.NotifyFinish, AutoSize = true };
             stack.Controls.Add(UI.Row(onStart, onFinish));
             error = UI.Label("", 9);
-            error.ForeColor = Color.FromArgb(158, 47, 56);
+            error.ForeColor = UI.Danger;
+            UI.SetTone(error, LabelTone.Danger);
             stack.Controls.Add(error);
             var save = UI.Primary("Save activity", (o, e) => Accept(item));
             var cancel = UI.Button("Cancel", (o, e) => DialogResult = DialogResult.Cancel);
@@ -237,6 +245,7 @@ namespace LongTimer
             Controls.Add(stack);
             AcceptButton = save;
             CancelButton = cancel;
+            UI.ApplyControlTree(this);
             VisibleChanged += (o, e) => UI.FitDialogToStack(this, stack);
             error.TextChanged += (o, e) => UI.FitDialogToStack(this, stack);
         }

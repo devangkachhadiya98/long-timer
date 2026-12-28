@@ -1,5 +1,5 @@
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.0"
+  #define MyAppVersion "1.1.0"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\publish-selfcontained"
@@ -47,6 +47,10 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 Name: "autostart"; Description: "Launch Long Timer at Windows sign-in (starts quietly in the tray)"; GroupDescription: "Startup options:"
+
+[InstallDelete]
+Type: files; Name: "{app}\LongTimer.pdb"
+Type: files; Name: "{app}\LongTimer.Core.pdb"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

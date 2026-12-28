@@ -21,7 +21,8 @@ namespace LongTimer
             Text = "Timer status notifications";
             Font = new Font("Segoe UI", 10);
             ForeColor = UI.Green;
-            BackColor = Color.White;
+            BackColor = UI.CardBg;
+            UI.SetSurface(this, SurfaceRole.Card);
             ClientSize = new Size(560, 445);
             MinimumSize = embedded ? Size.Empty : new Size(510, 446);
             Padding = embedded ? new Padding(16, 12, 16, 8) : new Padding(19);
@@ -36,7 +37,8 @@ namespace LongTimer
             heading.AutoSize = false;
             heading.Height = 45;
 
-            var scheduleIntro = new Panel { Dock = DockStyle.Top, Height = 54, BackColor = Color.White };
+            var scheduleIntro = new Panel { Dock = DockStyle.Top, Height = 54, BackColor = UI.CardBg };
+            UI.SetSurface(scheduleIntro, SurfaceRole.Card);
             var introTitle = UI.Label("Scheduled progress check-ins", 13);
             introTitle.Location = new Point(0, 0);
             var introSubtitle = UI.Label("Send periodic notifications showing remaining time on this timer.", 9);
@@ -102,6 +104,7 @@ namespace LongTimer
                 AcceptButton = save;
                 CancelButton = cancel;
             }
+            UI.ApplyControlTree(this);
             RefreshEntries();
         }
 
@@ -190,7 +193,8 @@ namespace LongTimer
         {
             Text = "Status notification time";
             Font = new Font("Segoe UI", 10);
-            BackColor = Color.White;
+            BackColor = UI.CardBg;
+            UI.SetSurface(this, SurfaceRole.Card);
             ForeColor = UI.Green;
             ClientSize = new Size(360, 365);
             Padding = new Padding(18);
@@ -200,7 +204,8 @@ namespace LongTimer
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = MinimizeBox = false;
             var stack = UI.Stack();
-            stack.BackColor = Color.White;
+            stack.BackColor = UI.CardBg;
+            UI.SetSurface(stack, SurfaceRole.Card);
             var repeat = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
             repeat.Items.AddRange(new[] { "Every N days", "Weekly", "Monthly" });
             repeat.SelectedIndex = (int)current.Cadence;
@@ -250,6 +255,7 @@ namespace LongTimer
             CancelButton = cancel;
             stack.Controls.Add(UI.Row(save, cancel));
             Controls.Add(stack);
+            UI.ApplyControlTree(this);
         }
     }
 }

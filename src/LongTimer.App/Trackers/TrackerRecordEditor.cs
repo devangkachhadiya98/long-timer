@@ -26,7 +26,8 @@ namespace LongTimer
             original = record;
             Text = record == null ? "Add record" : "Edit record";
             Font = new Font("Segoe UI", 10);
-            BackColor = Color.White;
+            BackColor = UI.CardBg;
+            UI.SetSurface(this, SurfaceRole.Card);
             ForeColor = UI.Green;
             ClientSize = new Size(445, 520);
             Padding = new Padding(18);
@@ -79,6 +80,7 @@ namespace LongTimer
             Controls.Add(bar);
             AcceptButton = save;
             CancelButton = cancel;
+            UI.ApplyControlTree(this);
         }
 
         static Control FieldInput(TrackerField field, string value)

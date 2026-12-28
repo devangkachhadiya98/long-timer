@@ -72,6 +72,9 @@ namespace LongTimer
                     throw new InvalidDataException("Invalid reminder.");
             }
 
+            if (!Enum.IsDefined(typeof(AppThemeMode), s.ThemeMode))
+                throw new InvalidDataException("Invalid theme mode.");
+
             if (Double.IsNaN(s.StopwatchMs) || Double.IsInfinity(s.StopwatchMs) || s.StopwatchMs < 0)
                 throw new InvalidDataException("Invalid stopwatch.");
         }

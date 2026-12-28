@@ -10,10 +10,6 @@ namespace LongTimer
         readonly float scale;
         readonly bool dark;
         readonly Font menuFont;
-        internal static readonly Color DarkButton = Color.FromArgb(38, 56, 76);
-        internal static readonly Color DarkHover = Color.FromArgb(52, 74, 98);
-        internal static readonly Color DarkEdge = Color.FromArgb(68, 90, 113);
-        internal static readonly Color LightHover = Color.FromArgb(232, 239, 247);
 
         public WorkspaceMenu(bool dark, float scale, int minimumWidth)
         {
@@ -25,8 +21,8 @@ namespace LongTimer
             MinimumSize = new Size(minimumWidth, 0);
             ShowImageMargin = false;
             ShowCheckMargin = false;
-            ForeColor = dark ? TimerOverviewCard.BrightText : UI.Green;
-            BackColor = dark ? DarkButton : Color.White;
+            ForeColor = dark ? UI.HeroBrightText : UI.Green;
+            BackColor = dark ? UI.HeroButtonBg : UI.CardBg;
             Renderer = new WorkspaceMenuPainter(dark, scale);
         }
 
@@ -41,7 +37,7 @@ namespace LongTimer
             {
                 Checked = selected,
                 Padding = new Padding(0, Pixels(7), 0, Pixels(7)),
-                ForeColor = destructive ? Color.FromArgb(158, 47, 56) : ForeColor,
+                ForeColor = destructive ? UI.Danger : ForeColor,
                 AutoToolTip = false
             };
             Items.Add(item);
@@ -88,7 +84,7 @@ namespace LongTimer
             {
                 this.dark = dark;
                 this.scale = scale;
-                edge = dark ? DarkEdge : Color.FromArgb(211, 222, 234);
+                edge = dark ? UI.HeroButtonEdge : UI.CardBorder;
             }
 
             protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
@@ -117,7 +113,7 @@ namespace LongTimer
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
                 if (item.Selected || item.Checked)
                 {
-                    Color fill = dark ? (item.Selected ? DarkHover : Color.FromArgb(46, 66, 88)) : LightHover;
+                    Color fill = dark ? (item.Selected ? UI.HeroButtonHover : UI.NavSelectedBg) : UI.SelectionBg;
                     using (var path = UI.Round(bounds, 6 * scale))
                     using (var brush = new SolidBrush(fill))
                         e.Graphics.FillPath(brush, path);
@@ -136,7 +132,7 @@ namespace LongTimer
                     return;
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
                 float x = 15 * scale, y = e.Item.Height / 2f;
-                using (var pen = new Pen(UI.BrightAccent, 1.5f * scale) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                using (var pen = new Pen(dark ? UI.BrightAccent : UI.Teal, 1.5f * scale) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
                     e.Graphics.DrawLines(pen, new[] { new PointF(x - 4 * scale, y), new PointF(x - 1 * scale, y + 3 * scale), new PointF(x + 5 * scale, y - 3 * scale) });
             }
 

@@ -9,6 +9,7 @@ namespace LongTimer
     {
         readonly Label heading, value, precision;
         readonly Font displayFont;
+        readonly bool primary;
         Font fittedFont;
         public int Mode
         {
@@ -17,21 +18,30 @@ namespace LongTimer
 
         public IntervalColumn(string caption, bool primary)
         {
+            this.primary = primary;
             Dock = DockStyle.Fill;
             BackColor = Color.Transparent;
             Margin = new Padding(0);
-            heading = Line(26, 10, TimerOverviewCard.Caption);
+            heading = Line(26, 10, UI.HeroCaption);
             heading.Text = caption;
-            value = Line(58, 31, primary ? UI.BrightAccent : TimerOverviewCard.BrightText);
+            value = Line(58, 31, primary ? UI.BrightAccent : UI.HeroBrightText);
             value.Font = new Font("Segoe UI", 31, FontStyle.Bold);
             displayFont = value.Font;
-            precision = Line(25, 10, TimerOverviewCard.Caption);
+            precision = Line(25, 10, UI.HeroCaption);
             Controls.Add(precision);
             Controls.Add(value);
             Controls.Add(heading);
             SizeChanged += (o, e) => FitValueWidth();
             value.TextChanged += (o, e) => FitValueWidth();
             Disposed += (o, e) => { if (fittedFont != null) fittedFont.Dispose(); displayFont.Dispose(); };
+        }
+
+        public void RefreshTheme()
+        {
+            heading.ForeColor = UI.HeroCaption;
+            value.ForeColor = primary ? UI.BrightAccent : UI.HeroBrightText;
+            precision.ForeColor = UI.HeroCaption;
+            Invalidate(true);
         }
 
         static Label Line(int height, int points, Color color)

@@ -1,3 +1,7 @@
+param(
+    [switch]$Offline
+)
+
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
@@ -39,7 +43,9 @@ $zipStagingDir = Join-Path $tempWork 'zip-staging'
 
 try {
     Write-Host '1/5 Building Release solution...' -ForegroundColor Cyan
-    dotnet build $solution -c Release --artifacts-path $buildDir
+    $buildArgs = @('build', $solution, '-c', 'Release', '--artifacts-path', $buildDir)
+    if ($Offline) { $buildArgs += @('--source', (Join-Path $env:USERPROFILE '.nuget\packages')) }
+    & dotnet @buildArgs
     if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
 
     Write-Host '2/5 Running xUnit test suite...' -ForegroundColor Cyan
@@ -64,7 +70,9 @@ try {
     New-Item -ItemType Directory -Path $zipStagingDir -Force | Out-Null
     if (Test-Path $zipPath) { Remove-Item -Force $zipPath }
 
-    dotnet publish $appProject -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -p:ContinuousIntegrationBuild=true -p:DebugType=none -p:DebugSymbols=false --artifacts-path $publishBuildDir -o $publishStandaloneDir
+    $publishArgs = @('publish', $appProject, '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true', '-p:PublishReadyToRun=true', '-p:ContinuousIntegrationBuild=true', '-p:DebugType=none', '-p:DebugSymbols=false', '--artifacts-path', $publishBuildDir, '-o', $publishStandaloneDir)
+    if ($Offline) { $publishArgs += @('--source', (Join-Path $env:USERPROFILE '.nuget\packages')) }
+    & dotnet @publishArgs
     if ($LASTEXITCODE -ne 0) { throw 'Self-contained dotnet publish failed.' }
 
     # Remove debug symbols from end-user distribution packages

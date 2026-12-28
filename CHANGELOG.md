@@ -2,6 +2,16 @@
 
 All notable changes to **Long Timer** are documented in this file.
 
+## [1.1.0] - 2026-12-28
+
+### Fixed & Improved
+- **Theme Engine Overhaul:** Introduced a centralized, contrast-checked theme system with **Follow Windows**, **Light**, and **Dark** modes (`AppThemeMode`, defaulting to `System` so existing `settings.xml` files match Windows automatically) alongside five accent palettes (**Teal**, **Blue**, **Violet**, **Rose**, **Slate**) with live swatch previews.
+- **Live Propagation Across Every Surface:** Applying a theme or accent now updates all tabs, `DataGridView` tables, `ListView` headers, stopwatch lap highlights, `ComboBox` controls, `ThemedTabControl` headers, tracker charts, dialogs (`New timer`, `Edit timer`, `Popup picker`, `Trackers`), and open floating overlays immediately without restarting.
+- **Fixed DataGridView Column Header Highlight Bug:** Explicitly matched `ColumnHeadersDefaultCellStyle.SelectionBackColor` and `SelectionForeColor` to the header style, eliminating the unreadable bright-blue OS highlight (`#0078D7`) behind muted header text.
+- **Button, Scrollbar & Contrast Polish:** Added visible borders and clear disabled states to secondary buttons, tuned `BrightAccent` for distinct hero/sidebar identity per accent, enabled native dark scrollbars and dark combo arrows on Windows 10/11, and verified DWM title bar dark/accent attributes.
+- **Expanded Verification & Documentation:** Added 10-combination (`Light`/`Dark` x 5 accents) WCAG AA contrast and live propagation assertions (307 total headless UI checks, 39 xUnit tests), refreshed all screenshots, and rewrote `README.md` for clearer product presentation.
+- **Upgrade Hygiene:** Installer now removes legacy `.pdb` files (`LongTimer.pdb`, `LongTimer.Core.pdb`) when upgrading in place from `1.0.0`.
+
 ## [1.0.0] - 2026-11-30
 
 ### Highlights

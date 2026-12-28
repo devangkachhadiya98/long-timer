@@ -12,11 +12,10 @@ namespace LongTimer
     {
         [DllImport("kernel32.dll")] static extern ulong GetTickCount64();
 
-        readonly string[] accentNames = { "Teal", "Blue", "Violet", "Rose", "Slate" };
-        readonly Color[] accents = {
-   Color.FromArgb(16, 126, 116), Color.FromArgb(25, 91, 167),
-   Color.FromArgb(106, 62, 161), Color.FromArgb(157, 49, 87), Color.FromArgb(72, 90, 108)
-  };
+        readonly Color[] accents = UI.Accents.Select(a => a.Primary).ToArray();
+        ComboBox themeModeSelector;
+        AccentSwatchComboBox accentSelector;
+        bool syncingAppearance;
         DateTime lastResume;
         bool signInLaunch;
         readonly NotificationAudio notificationAudio = new NotificationAudio();
@@ -50,33 +49,95 @@ namespace LongTimer
         void AddAppearance(FlowLayoutPanel stack)
         {
             stack.Controls.Add(UI.Label("Appearance", 16));
-            var options = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
-            options.Items.AddRange(accentNames);
-            options.SelectedIndex = Math.Max(0, Array.FindIndex(accents, c => c.ToArgb() == state.AccentArgb));
-            options.SelectedIndexChanged += (o, e) => { state.AccentArgb = accents[options.SelectedIndex].ToArgb(); ApplyAppearance(); Save(); };
-            stack.Controls.Add(UI.Field("App and title bar accent", options, 268));
+
+            themeModeSelector = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "Theme mode" };
+            themeModeSelector.Items.AddRange(new object[] { "Follow Windows", "Light", "Dark" });
+            themeModeSelector.SelectedIndex = Math.Max(0, Math.Min(2, (int)state.ThemeMode));
+            themeModeSelector.SelectedIndexChanged += (o, e) =>
+            {
+                if (loading || syncingAppearance)
+                    return;
+                state.ThemeMode = (AppThemeMode)themeModeSelector.SelectedIndex;
+                ApplyAppearance();
+                Save();
+            };
+
+            accentSelector = new AccentSwatchComboBox { AccessibleName = "Accent color" };
+            accentSelector.SelectedIndex = UI.AccentIndexFor(state.AccentArgb);
+            accentSelector.SelectedIndexChanged += (o, e) =>
+            {
+                if (loading || syncingAppearance)
+                    return;
+                state.AccentArgb = UI.Accents[accentSelector.SelectedIndex].Primary.ToArgb();
+                ApplyAppearance();
+                Save();
+            };
+
+            stack.Controls.Add(UI.Row(
+                UI.Field("Theme mode", themeModeSelector, 210),
+                UI.Field("Accent color", accentSelector, 230)));
         }
 
         void ApplyAppearance()
         {
-            int index = Array.FindIndex(accents, c => c.ToArgb() == state.AccentArgb);
-            var previous = UI.Teal;
-            UI.Teal = accents[Math.Max(0, index)];
-            foreach (var c in Descendants(this))
+            UI.ApplyTheme(state.ThemeMode, state.AccentArgb);
+
+            syncingAppearance = true;
+            try
             {
-                if (c.ForeColor.ToArgb() == previous.ToArgb())
-                    c.ForeColor = UI.Teal;
-                c.Invalidate();
+                if (themeModeSelector != null && !themeModeSelector.IsDisposed)
+                    themeModeSelector.SelectedIndex = Math.Max(0, Math.Min(2, (int)state.ThemeMode));
+                if (accentSelector != null && !accentSelector.IsDisposed)
+                    accentSelector.SelectedIndex = UI.AccentIndexFor(state.AccentArgb);
             }
-            if (leftTime != null)
-                leftTime.AccentValue = true;
-            if (clock != null)
-                clock.ForeColor = UI.BrightAccent;
-            if (swLabel != null)
-                swLabel.ForeColor = UI.BrightAccent;
-            UI.MatchTitleBar(this);
-            if (editor != null)
-                UI.MatchTitleBar(editor);
+            finally
+            {
+                syncingAppearance = false;
+            }
+
+            SuspendLayout();
+            try
+            {
+                UI.ApplyControlTree(this);
+                if (leftTime != null)
+                    leftTime.RefreshTheme();
+                if (usedTime != null)
+                    usedTime.RefreshTheme();
+            }
+            finally
+            {
+                ResumeLayout(false);
+                Invalidate(true);
+            }
+
+            if (editor != null && !editor.IsDisposed)
+                UI.ApplyControlTree(editor);
+
+            foreach (var popup in popups.ToArray())
+            {
+                if (!popup.IsDisposed)
+                    popup.PublishOverlay();
+            }
+
+            if (stopwatchPopup != null && !stopwatchPopup.IsDisposed)
+                stopwatchPopup.PublishOverlay();
+        }
+
+        void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+        {
+            if (state.ThemeMode != AppThemeMode.System || IsDisposed || !IsHandleCreated)
+                return;
+            if (e.Category != UserPreferenceCategory.General && e.Category != UserPreferenceCategory.Color && e.Category != UserPreferenceCategory.VisualStyle)
+                return;
+            try
+            {
+                BeginInvoke((Action)(() =>
+                {
+                    if (!IsDisposed && !quitting)
+                        ApplyAppearance();
+                }));
+            }
+            catch (InvalidOperationException) { }
         }
 
         void StartStatusEvents()

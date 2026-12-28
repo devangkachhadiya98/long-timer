@@ -81,6 +81,7 @@ namespace LongTimer
             body.Controls.Add(actions, 0, 2);
             body.Controls.Add(grid, 0, 3);
             Controls.Add(body);
+            UI.ApplyControlTree(this);
             VisibleChanged += (o, e) =>
             {
                 if (!Visible)
@@ -208,7 +209,7 @@ namespace LongTimer
         public TrackerChart()
         {
             DoubleBuffered = true;
-            BackColor = Color.White;
+            BackColor = UI.CardBg;
             SetStyle(ControlStyles.ResizeRedraw, true);
             AccessibleName = "Weekly record counts and current status counts";
         }
@@ -225,9 +226,10 @@ namespace LongTimer
 
         protected override void OnPaint(PaintEventArgs e)
         {
+            var g = e.Graphics;
+            g.Clear(UI.CardBg);
             if (Tracker == null || Width < 320 || Height < 85)
                 return;
-            var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             int leftWidth = Width * 56 / 100;
             TextRenderer.DrawText(g, "Records by week", heading, new Point(0, 6), UI.Green, textFlags);
@@ -238,7 +240,7 @@ namespace LongTimer
             double max = Math.Max(1, weekly.Max());
             float width = (leftWidth - 12) / 8f;
             int baseline = Height - 24;
-            using (var brush = new SolidBrush(UI.Teal))
+            using (var brush = new SolidBrush(UI.StatusRunningFg))
             using (var quiet = new SolidBrush(UI.Line))
             using (var line = new Pen(UI.Line))
             {

@@ -26,7 +26,8 @@ namespace LongTimer
             original = current ?? TrackerDefinition.Create();
             Text = current == null ? "New tracker" : "Edit tracker";
             Font = new Font("Segoe UI", 10);
-            BackColor = Color.White;
+            BackColor = UI.CardBg;
+            UI.SetSurface(this, SurfaceRole.Card);
             ForeColor = UI.Green;
             ClientSize = new Size(565, 466);
             Padding = new Padding(16);
@@ -37,8 +38,8 @@ namespace LongTimer
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = MaximizeBox = false;
             HandleCreated += (o, e) => UI.MatchTitleBar(this);
-            tabs = new TabControl { Dock = DockStyle.Fill };
-            var general = new TabPage("Tracker") { BackColor = Color.White };
+            tabs = new ThemedTabControl { Dock = DockStyle.Fill };
+            var general = new TabPage("Tracker") { BackColor = UI.CardBg };
             var stack = UI.Stack();
             stack.Padding = new Padding(14);
             name = new TextBox { Text = original.Name ?? "", MaxLength = 70 };
@@ -91,6 +92,7 @@ namespace LongTimer
             Controls.Add(actions);
             AcceptButton = save;
             CancelButton = cancel;
+            UI.ApplyControlTree(this);
         }
 
         static DataGridView SchemaGrid()
@@ -108,7 +110,7 @@ namespace LongTimer
 
         void AddSchemaTab(string title, DataGridView grid, string addLabel, Func<int> add, Func<DataGridViewRow, bool> inUse)
         {
-            var page = new TabPage(title) { BackColor = Color.White, Padding = new Padding(12) };
+            var page = new TabPage(title) { BackColor = UI.CardBg, Padding = new Padding(12) };
             var insert = UI.Button(addLabel, (o, e) =>
             {
                 grid.EndEdit();

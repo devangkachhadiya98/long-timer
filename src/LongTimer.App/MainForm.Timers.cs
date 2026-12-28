@@ -52,13 +52,15 @@ namespace LongTimer
             timerHero.Padding = new Padding(24, 16, 24, 16);
             timerHero.Dock = DockStyle.Fill;
             timerHero.Margin = Padding.Empty;
-            var inner = timerSummary = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Margin = Padding.Empty, BackColor = TimerOverviewCard.Surface };
+            var inner = timerSummary = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Margin = Padding.Empty, BackColor = UI.HeroSurface };
+            UI.SetSurface(inner, SurfaceRole.Hero);
             inner.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             foreach (int height in new[] { 50, 120, 47 })
                 inner.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
             inner.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             var titleRow = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
-            selectedTitle = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true, UseMnemonic = false, ForeColor = TimerOverviewCard.BrightText, Font = new Font("Segoe UI", 17, FontStyle.Bold) };
+            selectedTitle = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true, UseMnemonic = false, ForeColor = UI.HeroBrightText, Font = new Font("Segoe UI", 17, FontStyle.Bold) };
+            UI.SetTone(selectedTitle, LabelTone.HeroTitle);
             units = new SoftButton
             {
                 Text = timeViews[0],
@@ -84,7 +86,7 @@ namespace LongTimer
             {
                 if (e.Column != 1)
                     return;
-                using (var rule = new Pen(Color.FromArgb(63, 83, 104)))
+                using (var rule = new Pen(UI.HeroDivider))
                     e.Graphics.DrawLine(rule, e.CellBounds.Left + 1, e.CellBounds.Top + 5, e.CellBounds.Left + 1, e.CellBounds.Bottom - 7);
             };
             comparison.Controls.Add(leftTime, 0, 0);
@@ -93,11 +95,13 @@ namespace LongTimer
             var trackRow = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty, Padding = new Padding(0, 4, 0, 6) };
             timerProgressRow = trackRow;
             progressTrack = new CountdownTrack { Dock = DockStyle.Bottom, Height = 34, Font = new Font("Segoe UI", 9), AccessibleName = "Countdown milestones" };
-            progressLabel = new Label { Dock = DockStyle.Top, Height = 23, ForeColor = TimerOverviewCard.BrightText, AutoEllipsis = true };
+            progressLabel = new Label { Dock = DockStyle.Top, Height = 23, ForeColor = UI.HeroBrightText, AutoEllipsis = true };
+            UI.SetTone(progressLabel, LabelTone.HeroTitle);
             trackRow.Controls.Add(progressTrack);
             trackRow.Controls.Add(progressLabel);
             inner.Controls.Add(trackRow, 0, 2);
-            detail = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty, ForeColor = TimerOverviewCard.BrightText };
+            detail = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty, ForeColor = UI.HeroBrightText };
+            UI.SetTone(detail, LabelTone.HeroTitle);
             inner.Controls.Add(detail, 0, 3);
             inner.RowStyles.Add(new RowStyle(SizeType.Absolute, 0));
             BuildActivityStrip(inner);
@@ -132,7 +136,8 @@ namespace LongTimer
 
             var saved = timerListCard = UI.Card();
             saved.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            var savedTitle = timerListHeading = new Panel { Dock = DockStyle.Top, Height = 51, Padding = new Padding(5, 2, 0, 9) };
+            var savedTitle = timerListHeading = new Panel { Dock = DockStyle.Top, Height = 51, Padding = new Padding(5, 2, 0, 9), BackColor = UI.CardBg };
+            UI.SetSurface(savedTitle, SurfaceRole.Card);
             var label = UI.Label("Your timers", 13);
             label.Dock = DockStyle.Left;
             savedTitle.Controls.Add(label);
@@ -143,7 +148,14 @@ namespace LongTimer
             timerGrid.Columns[2].FillWeight = 135;
             timerGrid.Columns[3].FillWeight = 125;
             timerGrid.Columns[1].MinimumWidth = 85;
-            timerGrid.CellFormatting += (s, e) => { if (e.ColumnIndex == 1 && e.Value != null) e.CellStyle.ForeColor = (string)e.Value == "Running" ? UI.Teal : UI.Muted; };
+            timerGrid.CellFormatting += (s, e) =>
+            {
+                if (e.ColumnIndex == 1 && e.Value != null)
+                {
+                    e.CellStyle.ForeColor = (string)e.Value == "Running" ? UI.StatusRunningFg : UI.Muted;
+                    e.CellStyle.SelectionForeColor = UI.SelectionFg;
+                }
+            };
             saved.Controls.Add(timerGrid);
             saved.Controls.Add(savedTitle);
             left.Controls.Add(saved, 0, 2);
@@ -158,6 +170,7 @@ namespace LongTimer
                 MinimumWidth = 54,
                 FlatStyle = FlatStyle.Flat
             });
+            UI.StyleGrid(timerGrid);
             timerGrid.CellContentClick += (o, e) => { if (e.ColumnIndex == 4 && e.RowIndex >= 0) EditTimerAtRow(e.RowIndex); };
             timerGrid.CellDoubleClick += (o, e) => { if (e.RowIndex >= 0 && e.ColumnIndex != 4) EditTimerAtRow(e.RowIndex); };
             timerGrid.RowsAdded += (o, e) => FitTimerTable();
@@ -167,7 +180,7 @@ namespace LongTimer
             {
                 Text = "New timer",
                 Font = Font,
-                BackColor = Color.White,
+                BackColor = UI.CardBg,
                 ForeColor = UI.Green,
                 ClientSize = new Size(410, 560),
                 Padding = new Padding(24),
@@ -179,9 +192,11 @@ namespace LongTimer
                 MinimizeBox = false,
                 ShowInTaskbar = false
             };
+            UI.SetSurface(editor, SurfaceRole.Card);
             editor.HandleCreated += (o, e) => UI.MatchTitleBar(editor);
             var form = UI.Stack();
-            form.BackColor = Color.White;
+            form.BackColor = UI.CardBg;
+            UI.SetSurface(form, SurfaceRole.Card);
             form.Padding = new Padding(0);
             form.Controls.Add(UI.Label("Duration presets", 10));
             var presets = new FlowLayoutPanel { Width = 310, AutoSize = true, WrapContents = true, Margin = new Padding(0, 0, 0, 6) };
@@ -209,7 +224,8 @@ namespace LongTimer
             hours = UI.Number(23, 0, 110);
             minutes = UI.Number(59, 25, 136);
             seconds = UI.Number(59, 0, 110);
-            var df = new FlowLayoutPanel { Width = 286, Height = 156, WrapContents = true, Margin = new Padding(0), BackColor = Color.White };
+            var df = new FlowLayoutPanel { Width = 286, Height = 156, WrapContents = true, Margin = new Padding(0), BackColor = UI.CardBg };
+            UI.SetSurface(df, SurfaceRole.Card);
             df.Controls.AddRange(new[] { UI.Field("Days", days, 136), UI.Field("Hours", hours, 110), UI.Field("Minutes", minutes, 136), UI.Field("Seconds", seconds, 110) });
             durationFields = df;
             form.Controls.Add(df);
@@ -238,14 +254,17 @@ namespace LongTimer
             };
             editor.VisibleChanged += (s, e) => UI.FitDialogToStack(editor, form);
             editor.Controls.Add(form);
+            UI.ApplyControlTree(editor);
             page.Controls.Add(left);
         }
 
         void BuildActivityStrip(TableLayoutPanel summary)
         {
             activityStrip = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
-            firstActivity = new Label { Dock = DockStyle.Top, ForeColor = TimerOverviewCard.BrightText, AutoEllipsis = true, UseMnemonic = false };
-            secondActivity = new Label { Dock = DockStyle.Top, ForeColor = TimerOverviewCard.Caption, AutoEllipsis = true, UseMnemonic = false };
+            firstActivity = new Label { Dock = DockStyle.Top, ForeColor = UI.HeroBrightText, AutoEllipsis = true, UseMnemonic = false };
+            UI.SetTone(firstActivity, LabelTone.HeroTitle);
+            secondActivity = new Label { Dock = DockStyle.Top, ForeColor = UI.HeroCaption, AutoEllipsis = true, UseMnemonic = false };
+            UI.SetTone(secondActivity, LabelTone.HeroCaption);
             var text = new Panel { Dock = DockStyle.Fill };
             text.Controls.Add(secondActivity);
             text.Controls.Add(firstActivity);
@@ -279,7 +298,8 @@ namespace LongTimer
         void BuildTrackerStrip(TableLayoutPanel summary)
         {
             trackerStrip = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
-            trackerSummary = new Label { Dock = DockStyle.Fill, ForeColor = TimerOverviewCard.BrightText, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
+            trackerSummary = new Label { Dock = DockStyle.Fill, ForeColor = UI.HeroBrightText, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
+            UI.SetTone(trackerSummary, LabelTone.HeroTitle);
             trackerButton = new SoftButton { Text = "Open tracker", Dock = DockStyle.Right, AutoSize = false, DarkSurface = true, Width = 160 };
             trackerButton.Click += (o, e) => OpenTrackers(Selected() == null ? null : Selected().TrackerId);
             trackerStrip.Controls.Add(trackerSummary);

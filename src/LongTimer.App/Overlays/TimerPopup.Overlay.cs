@@ -350,8 +350,8 @@ namespace LongTimer
                 g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
                 var bounds = new RectangleF(.5f, .5f, image.Width / overlayScale - 1, image.Height / overlayScale - 1);
                 using (var shape = UI.Round(bounds, 12))
-                using (var background = new SolidBrush(Color.FromArgb((int)Math.Round(backgroundOpacity * 2.55), Surface)))
-                using (var border = new Pen(Color.FromArgb(110, 105, 131, 155)))
+                using (var background = new SolidBrush(Color.FromArgb((int)Math.Round(backgroundOpacity * 2.55), UI.HeroSurface)))
+                using (var border = new Pen(Color.FromArgb(145, UI.HeroBorder)))
                 {
                     g.FillPath(background, shape);
                     g.DrawPath(border, shape);
@@ -359,8 +359,8 @@ namespace LongTimer
                 using (var nameFont = new Font("Segoe UI", Tiny ? 13 : 15, FontStyle.Regular, GraphicsUnit.Pixel))
                 using (var countFont = new Font("Segoe UI Semibold", Tiny ? 22 : Large ? 42 : 31, FontStyle.Regular, GraphicsUnit.Pixel))
                 using (var detailFont = new Font("Segoe UI", Large ? 21 : 16, FontStyle.Regular, GraphicsUnit.Pixel))
-                using (var white = new SolidBrush(TimeColor))
-                using (var soft = new SolidBrush(TimerOverviewCard.Caption))
+                using (var white = new SolidBrush(UI.HeroBrightText))
+                using (var soft = new SolidBrush(UI.HeroCaption))
                 using (var format = new StringFormat(StringFormat.GenericTypographic)
                 {
                     Trimming = StringTrimming.EllipsisCharacter,
@@ -374,13 +374,13 @@ namespace LongTimer
                         var timer = IsStopwatch ? null : overlayTimers[index];
                         bool running = IsStopwatch ? stopwatchReading.Running : timer.Running;
                         if (i > 0)
-                            using (var divider = new Pen(Color.FromArgb(89, 117, 143, 171)))
+                            using (var divider = new Pen(Color.FromArgb(110, UI.HeroDivider)))
                                 g.DrawLine(divider, SideInset, y, PresetWidth - SideInset, y);
                         for (int button = 0; button < ButtonCount; button++)
                             PaintAction(g, LogicalButtonBounds(index, button), button, running, hovered == index && hoveredButton == button,
                              clickThrough || (IsStopwatch && button == 1 && !running), IsStopwatch);
                         float headerCenter = y + (Tiny ? 13 : 23);
-                        Color stateColor = running ? Color.FromArgb(116, 229, 200) : timer != null && timer.Finished ? Color.FromArgb(167, 200, 255) : Color.FromArgb(249, 198, 128);
+                        Color stateColor = running ? UI.BrightAccent : timer != null && timer.Finished ? Color.FromArgb(167, 200, 255) : Color.FromArgb(249, 198, 128);
                         using (var status = new SolidBrush(stateColor))
                             g.FillEllipse(status, SideInset, headerCenter - 3, 6, 6);
                         int buttonLeft = LogicalButtonBounds(index, 0).Left;
@@ -429,10 +429,15 @@ namespace LongTimer
 
         static void PaintAction(Graphics graphics, Rectangle bounds, int button, bool running, bool highlighted, bool disabled, bool stopwatch)
         {
-            var color = disabled ? Color.FromArgb(157, 176, 194) : TimeColor;
+            var color = disabled ? UI.HeroCaption : UI.HeroBrightText;
+            var fillBase = highlighted && !disabled ? UI.HeroButtonHover : UI.HeroButtonBg;
             using (var shape = UI.Round(bounds, 7))
-            using (var background = new SolidBrush(highlighted && !disabled ? Color.FromArgb(245, 75, 101, 126) : Color.FromArgb(disabled ? 100 : 225, 47, 66, 89)))
+            using (var background = new SolidBrush(Color.FromArgb(disabled ? 115 : 235, fillBase)))
+            using (var edge = new Pen(Color.FromArgb(disabled ? 85 : 165, UI.HeroButtonEdge), 1f))
+            {
                 graphics.FillPath(background, shape);
+                graphics.DrawPath(edge, shape);
+            }
             float x = bounds.Left + bounds.Width / 2f, y = bounds.Top + bounds.Height / 2f;
             using (var pen = new Pen(color, 1.7f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
             using (var brush = new SolidBrush(color))

@@ -81,7 +81,8 @@ namespace LongTimer
             Text = "Timer popups";
             Font = new Font("Segoe UI", 10);
             ForeColor = UI.Green;
-            BackColor = Color.White;
+            BackColor = UI.CardBg;
+            UI.SetSurface(this, SurfaceRole.Card);
             AutoScaleMode = AutoScaleMode.Dpi;
             StartPosition = FormStartPosition.CenterParent;
             ShowIcon = false;
@@ -105,6 +106,7 @@ namespace LongTimer
                 HideSelection = false,
                 AccessibleName = "Timers to show in popups"
             };
+            UI.StyleListView(timers);
             timers.Columns.Add("Timer", 255);
             timers.Columns.Add("Status", 75);
             timers.Columns.Add("Remaining", 121);
@@ -138,9 +140,14 @@ namespace LongTimer
             for (int i = 0; i < layouts.Length; i++)
             {
                 int index = i;
-                var card = new Panel { Size = new Size(174, 114), Margin = new Padding(0, 4, 10, 0), BackColor = UI.Paper };
+                var card = new Panel { Size = new Size(174, 114), Margin = new Padding(0, 4, 10, 0), BackColor = UI.CardAltBg };
                 var radio = new RadioButton { Text = layouts[i], Location = new Point(8, 7), AutoSize = true, AccessibleName = layouts[i] + " popup layout" };
                 layoutButtons[i] = radio;
+                card.Paint += (o, e) =>
+                {
+                    using (var pen = new Pen(radio.Checked ? UI.Teal : UI.CardBorder, radio.Checked ? 1.5f : 1f))
+                        e.Graphics.DrawRectangle(pen, 0, 0, card.Width - 1, card.Height - 1);
+                };
                 var preview = new PictureBox { Left = 7, Top = 33, Width = 160, Height = 73, SizeMode = PictureBoxSizeMode.Zoom, Cursor = Cursors.Hand };
                 using (var example = new TimerPopup(new[] { sample }, id => { }, id => { }, () => { }, (PopupLayout)index))
                     preview.Image = example.CreateOverlayImage();
@@ -153,7 +160,8 @@ namespace LongTimer
                         foreach (var other in layoutButtons)
                             if (other != null && other != radio)
                                 other.Checked = false;
-                    card.BackColor = radio.Checked ? Color.FromArgb(227, 244, 240) : UI.Paper;
+                    card.BackColor = radio.Checked ? UI.SelectionBg : UI.CardAltBg;
+                    card.Invalidate();
                 };
                 radio.Checked = index == (int)layout;
                 card.Controls.Add(radio);
@@ -162,7 +170,7 @@ namespace LongTimer
             }
             gallery.SetFlowBreak(gallery.Controls[2], true);
             var hint = UI.Label("Use the tray menu to change or hide click-through popups.", 9);
-            hint.Margin = new Padding(2, 0, 0, 0);
+            hint.Margin = new Padding(2, 6, 0, 0);
             gallery.Controls.Add(hint);
             var glass = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 43, Padding = new Padding(0, 4, 0, 0), WrapContents = false };
             opacity = new NumericUpDown
@@ -193,6 +201,7 @@ namespace LongTimer
             Controls.Add(actions);
             AcceptButton = apply;
             CancelButton = cancel;
+            UI.ApplyControlTree(this);
             Shown += (o, e) => UI.MatchTitleBar(this);
         }
     }

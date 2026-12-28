@@ -76,6 +76,7 @@ namespace LongTimer
                     File.Move(restored, path);
             }
             watchBase = state.StopwatchMs;
+            UI.ApplyTheme(state.ThemeMode, state.AccentArgb);
             Text = "Long Timer Desktop";
             Font = new Font("Segoe UI", 10);
             BackColor = UI.Paper;
@@ -85,15 +86,20 @@ namespace LongTimer
             ClientSize = new Size(1320, 880);
             MinimumSize = new Size(760, 565);
             StartPosition = FormStartPosition.CenterScreen;
+            HandleCreated += (s, e) => UI.MatchTitleBar(this);
             try
             {
                 Icon = new Icon(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "LongTimer.ico"));
             }
             catch { Icon = SystemIcons.Application; }
             footer = new Label { Dock = DockStyle.Bottom, Height = 32, TextAlign = ContentAlignment.MiddleLeft, Padding = Padding.Empty, ForeColor = UI.Muted, Font = new Font("Segoe UI", 9) };
+            UI.SetTone(footer, LabelTone.Muted);
             var body = workspaceBody = new Panel { Dock = DockStyle.Fill, Padding = new Padding(24, 16, 24, 8), BackColor = UI.Paper };
-            var heading = workspaceHeading = new Panel { Dock = DockStyle.Top, Height = 65 };
-            pageTitle = new Label { Text = "Timers", UseMnemonic = false, Font = new Font("Segoe UI", 25, FontStyle.Bold), AutoSize = true, Location = new Point(0, 6) };
+            UI.SetSurface(body, SurfaceRole.Paper);
+            var heading = workspaceHeading = new Panel { Dock = DockStyle.Top, Height = 65, BackColor = UI.Paper };
+            UI.SetSurface(heading, SurfaceRole.Paper);
+            pageTitle = new Label { Text = "Timers", UseMnemonic = false, Font = new Font("Segoe UI", 25, FontStyle.Bold), AutoSize = true, Location = new Point(0, 6), ForeColor = UI.Green };
+            UI.SetTone(pageTitle, LabelTone.Primary);
             heading.Controls.Add(pageTitle);
             newTimer = UI.Primary("+  New timer", (o, e) => OpenNewTimer());
             newTimer.AutoSize = false;
@@ -165,8 +171,10 @@ namespace LongTimer
                 UpdateNavigation();
             };
             SystemEvents.SessionEnding += SessionEnding;
+            SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
             TopMost = state.Topmost;
             ApplyAwake();
+            ApplyAppearance();
             loading = false;
             RefreshTimers();
             RefreshReminders();
@@ -200,7 +208,10 @@ namespace LongTimer
 
         static AppState DemoState()
         {
-            var s = new AppState();
+            var s = new AppState
+            {
+                ThemeMode = AppThemeMode.Light
+            };
             var now = DateTime.UtcNow;
 
             var release = Countdown.Create("Q4 Platform Release", TimeSpan.FromDays(365), now);
@@ -328,6 +339,7 @@ namespace LongTimer
             fast.Stop();
             Native.SetThreadExecutionState(0x80000000);
             SystemEvents.SessionEnding -= SessionEnding;
+            SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
             tray.Visible = false;
             tray.Dispose();
             ClosePopups();
@@ -346,11 +358,15 @@ namespace LongTimer
         void BuildNavigation()
         {
             var side = navigation = new Panel { Dock = DockStyle.Left, Width = 186, BackColor = UI.Navy };
-            var brand = navigationBrand = new Panel { Dock = DockStyle.Top, Height = 82 };
+            UI.SetSurface(side, SurfaceRole.Sidebar);
+            var brand = navigationBrand = new Panel { Dock = DockStyle.Top, Height = 82, BackColor = UI.Navy };
+            UI.SetSurface(brand, SurfaceRole.Sidebar);
             brand.Paint += (s, e) => UI.Icon(e.Graphics, "Timers", new Rectangle(12, (brand.Height - 24) / 2, 24, 24), UI.BrightAccent);
-            var logo = navigationTitle = new Label { Text = "Long Timer", ForeColor = Color.White, Font = new Font("Segoe UI", 13, FontStyle.Bold), AutoSize = false, AutoEllipsis = true, Location = new Point(43, 29) };
+            var logo = navigationTitle = new Label { Text = "Long Timer", ForeColor = UI.HeroBrightText, Font = new Font("Segoe UI", 13, FontStyle.Bold), AutoSize = false, AutoEllipsis = true, Location = new Point(43, 29) };
+            UI.SetTone(logo, LabelTone.HeroTitle);
             brand.Controls.Add(logo);
-            var links = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 8, 0, 0) };
+            var links = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 8, 0, 0), BackColor = UI.Navy };
+            UI.SetSurface(links, SurfaceRole.Sidebar);
             string[] names = { "Timers", "Stopwatch", "Reminders", "Clock", "Activity", "Settings" };
             for (int i = 5; i >= 0; i--)
             {
@@ -392,8 +408,10 @@ namespace LongTimer
             grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 68));
             grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             var hero = new TimerOverviewCard { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 6) };
-            var caption = new Label { Text = "Elapsed time", Dock = DockStyle.Top, Height = 38, ForeColor = TimerOverviewCard.Caption, TextAlign = ContentAlignment.MiddleCenter, BackColor = Color.Transparent, Font = new Font("Segoe UI", 9, FontStyle.Bold) };
+            var caption = new Label { Text = "Elapsed time", Dock = DockStyle.Top, Height = 38, ForeColor = UI.HeroCaption, TextAlign = ContentAlignment.MiddleCenter, BackColor = Color.Transparent, Font = new Font("Segoe UI", 9, FontStyle.Bold) };
+            UI.SetTone(caption, LabelTone.HeroCaption);
             swLabel = new FittedClockLabel { Text = "00:00:00.0", Dock = DockStyle.Fill, Font = new Font("Segoe UI Semibold", 48), ForeColor = UI.BrightAccent, TextAlign = ContentAlignment.MiddleCenter, BackColor = Color.Transparent };
+            UI.SetTone(swLabel, LabelTone.BrightAccent);
             hero.Controls.Add(swLabel);
             hero.Controls.Add(caption);
             grid.Controls.Add(hero, 0, 0);
@@ -430,7 +448,8 @@ namespace LongTimer
             watchToggle.TextChanged += fitActions;
             var card = UI.Card();
             card.Dock = DockStyle.Fill;
-            var heading = new Panel { Dock = DockStyle.Top, Height = 47, BackColor = Color.White };
+            var heading = new Panel { Dock = DockStyle.Top, Height = 47, BackColor = UI.CardBg };
+            UI.SetSurface(heading, SurfaceRole.Card);
             var splits = UI.Label("Lap splits", 14);
             splits.Location = new Point(0, 6);
             heading.Controls.Add(splits);
@@ -442,13 +461,15 @@ namespace LongTimer
             });
             export.Dock = DockStyle.Right;
             heading.Controls.Add(export);
-            lapList = new ListBox { Dock = DockStyle.Fill, Font = new Font("Consolas", 12), HorizontalScrollbar = true, BorderStyle = BorderStyle.None, BackColor = Color.White, ForeColor = UI.Green, ItemHeight = 42, DrawMode = DrawMode.OwnerDrawFixed };
+            lapList = new ListBox { Dock = DockStyle.Fill, Font = new Font("Consolas", 12), HorizontalScrollbar = true, BorderStyle = BorderStyle.None, BackColor = UI.CardBg, ForeColor = UI.Green, ItemHeight = 42, DrawMode = DrawMode.OwnerDrawFixed };
             lapList.DrawItem += (s, e) =>
             {
-                using (var brush = new SolidBrush((e.State & DrawItemState.Selected) != 0 ? Color.FromArgb(216, 239, 234) : e.Index % 2 == 0 ? Color.White : Color.FromArgb(246, 249, 252)))
+                bool isSelected = (e.State & DrawItemState.Selected) != 0;
+                Color bg = isSelected ? UI.SelectionBg : e.Index % 2 == 0 ? UI.CardBg : UI.CardAltBg;
+                using (var brush = new SolidBrush(bg))
                     e.Graphics.FillRectangle(brush, e.Bounds);
                 if (e.Index >= 0)
-                    TextRenderer.DrawText(e.Graphics, lapList.Items[e.Index].ToString(), lapList.Font, e.Bounds, UI.Green, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
+                    TextRenderer.DrawText(e.Graphics, lapList.Items[e.Index].ToString(), lapList.Font, e.Bounds, isSelected ? UI.SelectionFg : UI.Green, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
                 e.DrawFocusRectangle();
             };
             lapList.Items.AddRange(state.Laps.ToArray());
@@ -636,6 +657,7 @@ namespace LongTimer
              }));
             actions.Dock = DockStyle.Bottom;
             reminderSummary = new Label { Dock = DockStyle.Bottom, Height = 55, ForeColor = UI.Muted, Font = new Font("Segoe UI", 10), AutoEllipsis = true };
+            UI.SetTone(reminderSummary, LabelTone.Muted);
             actions.Controls.Add(UI.Button("Edit", (o, e) => BeginReminderEdit()));
             list.Controls.Add(reminderGrid);
             list.Controls.Add(heading);
@@ -645,7 +667,8 @@ namespace LongTimer
             var editorCard = UI.Card();
             editorCard.Dock = DockStyle.Fill;
             var form = UI.Stack();
-            form.BackColor = Color.White;
+            form.BackColor = UI.CardBg;
+            UI.SetSurface(form, SurfaceRole.Card);
             form.Padding = new Padding(0);
             reminderHeading = UI.Label("New reminder", 17);
             form.Controls.Add(reminderHeading);
@@ -843,7 +866,8 @@ namespace LongTimer
             zone.AutoSize = false;
             zone.TextAlign = ContentAlignment.MiddleCenter;
             zone.AutoEllipsis = true;
-            var clockArea = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
+            var clockArea = new Panel { Dock = DockStyle.Fill, BackColor = UI.CardBg };
+            UI.SetSurface(clockArea, SurfaceRole.Card);
             clockFace = new ClockFace();
             clockArea.Controls.Add(clockFace);
             clockArea.Resize += (s, e) =>
@@ -859,9 +883,12 @@ namespace LongTimer
             digital.RowStyles.Add(new RowStyle(SizeType.Percent, 61));
             digital.RowStyles.Add(new RowStyle(SizeType.Percent, 39));
             var local = new TimerOverviewCard { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 12) };
-            var localCap = new Label { Text = "Local time", Dock = DockStyle.Top, Height = 24, ForeColor = TimerOverviewCard.Caption, BackColor = Color.Transparent, Font = new Font("Segoe UI", 11) };
+            var localCap = new Label { Text = "Local time", Dock = DockStyle.Top, Height = 24, ForeColor = UI.HeroCaption, BackColor = Color.Transparent, Font = new Font("Segoe UI", 11) };
+            UI.SetTone(localCap, LabelTone.HeroCaption);
             clock = new FittedClockLabel { Dock = DockStyle.Fill, Font = new Font("Segoe UI Semibold", 35), ForeColor = UI.BrightAccent, BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft };
-            localDateLabel = new Label { Dock = DockStyle.Bottom, Height = 27, Font = new Font("Segoe UI", 11), ForeColor = TimerOverviewCard.Caption, BackColor = Color.Transparent, AutoEllipsis = true };
+            UI.SetTone(clock, LabelTone.BrightAccent);
+            localDateLabel = new Label { Dock = DockStyle.Bottom, Height = 27, Font = new Font("Segoe UI", 11), ForeColor = UI.HeroCaption, BackColor = Color.Transparent, AutoEllipsis = true };
+            UI.SetTone(localDateLabel, LabelTone.HeroCaption);
             local.Controls.Add(clock);
             local.Controls.Add(localDateLabel);
             local.Controls.Add(localCap);
@@ -875,6 +902,7 @@ namespace LongTimer
             utcCap.AutoSize = false;
             utcCap.TextAlign = ContentAlignment.MiddleLeft;
             utc = new FittedClockLabel { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI Semibold", 23), ForeColor = UI.Green };
+            UI.SetTone(utc, LabelTone.Primary);
             universal.Controls.Add(utc);
             universal.Controls.Add(utcCap);
             digital.Controls.Add(universal, 0, 1);
@@ -883,7 +911,8 @@ namespace LongTimer
             calendar.Dock = DockStyle.Fill;
             calendar.Margin = Padding.Empty;
             var stack = UI.Stack();
-            stack.BackColor = Color.White;
+            stack.BackColor = UI.CardBg;
+            UI.SetSurface(stack, SurfaceRole.Card);
             stack.AutoScroll = false;
             calendarInfoLabel = UI.Label("Week " + IsoWeek(DateTime.Now) + " · Day " + DateTime.Now.DayOfYear + " of the year", 13);
             stack.Controls.Add(calendarInfoLabel);
@@ -1017,7 +1046,7 @@ namespace LongTimer
 
         void Setting(FlowLayoutPanel p, string title, bool value, Action<bool> change)
         {
-            var c = new ToggleCheck { Text = title, Checked = value, BackColor = Color.White, Margin = new Padding(0, 0, 0, 2) };
+            var c = new ToggleCheck { Text = title, Checked = value, BackColor = UI.CardBg, Margin = new Padding(0, 0, 0, 2) };
             c.CheckedChanged += (s, e) =>
             {
                 if (loading)
@@ -1037,7 +1066,8 @@ namespace LongTimer
             var card = UI.Card();
             card.Dock = DockStyle.Fill;
             var stack = UI.Stack();
-            stack.BackColor = Color.White;
+            stack.BackColor = UI.CardBg;
+            UI.SetSurface(stack, SurfaceRole.Card);
             stack.Controls.Add(UI.Label("App & window", 16));
             Setting(stack, "Launch at Windows sign-in (starts quietly in the tray)", StartupEnabled(), v => SetStartup(v));
             Setting(stack, "Restore open popups and their positions at startup", state.RestoreWindows, v =>
