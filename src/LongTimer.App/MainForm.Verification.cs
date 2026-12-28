@@ -70,6 +70,56 @@ namespace LongTimer
                 using (var image = widget.CreateOverlayImage())
                     image.Save(Path.Combine(folder, "Stopwatch " + layout + ".png"));
             }
+
+            // Capture clean Dark + Teal demo renders before ValidateInteractions mutates demo state
+            Action<int, string> capturePage = (tabIndex, fileName) =>
+            {
+                tabs.SelectedIndex = tabIndex;
+                UpdateNavigation();
+                PerformLayout();
+                tabs.PerformLayout();
+                using (var bitmap = new Bitmap(Width, Height))
+                {
+                    DrawToBitmap(bitmap, new Rectangle(Point.Empty, Size));
+                    bitmap.Save(Path.Combine(folder, fileName), System.Drawing.Imaging.ImageFormat.Png);
+                }
+            };
+
+            state.ThemeMode = AppThemeMode.Dark;
+            state.AccentArgb = UI.Accents[0].Primary.ToArgb(); // Teal
+            ApplyAppearance();
+            capturePage(0, "Dark-Timers.png");
+            capturePage(1, "Dark-Stopwatch.png");
+            capturePage(2, "Dark-Reminders.png");
+            capturePage(3, "Dark-Clock.png");
+            capturePage(5, "Dark-Settings.png");
+            using (var darkEdit = new TimerOptions(Selected(), state.AlertSound, PreviewNotificationSound, state.Trackers))
+                RenderWindow(darkEdit, Path.Combine(folder, "Dark-Edit-Timer.png"));
+            using (var darkPicker = new PopupPicker(state.Timers, state.Timers.Take(2).Select(t => t.Id), false))
+                RenderWindow(darkPicker, Path.Combine(folder, "Dark-Popup-Picker.png"));
+            foreach (PopupLayout layout in Enum.GetValues(typeof(PopupLayout)))
+            {
+                using (var widget = new TimerPopup(state.Timers.Take(1).ToList(), id => { }, id => { }, () => { }, layout, 86))
+                using (var image = widget.CreateOverlayImage())
+                    image.Save(Path.Combine(folder, "Dark-" + layout + ".png"));
+            }
+
+            // Capture clean Dark + Violet demo renders
+            state.ThemeMode = AppThemeMode.Dark;
+            state.AccentArgb = UI.Accents[2].Primary.ToArgb(); // Violet
+            ApplyAppearance();
+            capturePage(0, "DarkViolet-Timers.png");
+            capturePage(5, "DarkViolet-Settings.png");
+            using (var violetTracker = new TrackerWindow(state.Trackers, demoTracker.Id, () => { }))
+                RenderWindow(violetTracker, Path.Combine(folder, "DarkViolet-Trackers.png"));
+
+            // Restore Light + Teal baseline for regression suite
+            state.ThemeMode = AppThemeMode.Light;
+            state.AccentArgb = 0;
+            ApplyAppearance();
+            tabs.SelectedIndex = 0;
+            UpdateNavigation();
+
             ValidateInteractions(folder);
             if (tray != null)
             {
