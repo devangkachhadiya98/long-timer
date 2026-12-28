@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 240" width="800" height="240" role="img" aria-label="Long Timer modular architecture diagram">
+  <defs>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5" fill="none" stroke="#2DD4BF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5" fill="none" stroke="#818CF8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <linearGradient id="core-bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+  </defs>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <!-- Connectors -->
+    <path d="M 244 114 L 284 114" fill="none" stroke="#2DD4BF" stroke-width="2" marker-end="url(#arrow-teal)"/>
+    <text x="264" y="103" text-anchor="middle" font-size="11.5" font-weight="500" fill="#8B949E">uses</text>
+
+    <path d="M 556 114 L 516 114" fill="none" stroke="#818CF8" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-indigo)"/>
+    <text x="536" y="103" text-anchor="middle" font-size="11.5" font-weight="500" fill="#8B949E">tests</text>
+
+    <!-- Card 1: LongTimer.App -->
+    <g>
+      <rect x="20" y="24" width="220" height="178" rx="14" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <path d="M 34 24 H 226 A 14 14 0 0 1 240 38 V 30 H 20 V 38 A 14 14 0 0 1 34 24 Z" fill="#2DD4BF"/>
+      <rect x="36" y="46" width="12" height="12" rx="3" fill="#134E4A" stroke="#2DD4BF" stroke-width="1.4"/>
+      <text x="56" y="57" font-size="14.5" font-weight="700" fill="#F0F6FC">LongTimer.App</text>
+      <text x="36" y="77" font-size="12" fill="#8B949E">Windows 10/11 · WinForms</text>
+
+      <rect x="36" y="92" width="188" height="26" rx="6" fill="#0D1117" stroke="#262C36" stroke-width="1"/>
+      <text x="47" y="109" font-size="12" fill="#E6EDF3">Light / Dark Theme Engine</text>
+
+      <rect x="36" y="125" width="188" height="26" rx="6" fill="#0D1117" stroke="#262C36" stroke-width="1"/>
+      <text x="47" y="142" font-size="12" fill="#E6EDF3">Alpha Floating Overlays</text>
+
+      <rect x="36" y="158" width="188" height="26" rx="6" fill="#0D1117" stroke="#262C36" stroke-width="1"/>
+      <text x="47" y="175" font-size="12" fill="#E6EDF3">Toasts &amp; Custom Trackers</text>
+    </g>
+
+    <!-- Card 2: LongTimer.Core -->
+    <g>
+      <rect x="290" y="16" width="220" height="194" rx="14" fill="#161B22" stroke="#2DD4BF" stroke-width="1.5"/>
+      <path d="M 304 16 H 496 A 14 14 0 0 1 510 30 V 23 H 290 V 30 A 14 14 0 0 1 304 16 Z" fill="url(#core-bar)"/>
+      <circle cx="312" cy="48" r="6" fill="#134E4A" stroke="#2DD4BF" stroke-width="1.4"/>
+      <text x="326" y="53" font-size="14.5" font-weight="700" fill="#F0F6FC">LongTimer.Core</text>
+      <text x="306" y="73" font-size="12" fill="#8B949E">Platform-neutral · .NET 8</text>
+
+      <rect x="306" y="88" width="188" height="26" rx="6" fill="#0D1117" stroke="#262C36" stroke-width="1"/>
+      <text x="317" y="105" font-size="12" fill="#E6EDF3">1M-Day Countdown State</text>
+
+      <rect x="306" y="121" width="188" height="26" rx="6" fill="#0D1117" stroke="#262C36" stroke-width="1"/>
+      <text x="317" y="138" font-size="12" fill="#E6EDF3">DST-Safe Recurrence</text>
+
+      <rect x="306" y="154" width="188" height="26" rx="6" fill="#0D1117" stroke="#262C36" stroke-width="1"/>
+      <text x="317" y="171" font-size="12" fill="#E6EDF3">Atomic XML + .bak Store</text>
+
+      <text x="400" y="198" text-anchor="middle" font-size="11.5" font-weight="600" fill="#2DD4BF">Zero UI dependencies</text>
+    </g>
+
+    <!-- Card 3: Verification Suite -->
+    <g>
+      <rect x="560" y="24" width="220" height="178" rx="14" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <path d="M 574 24 H 766 A 14 14 0 0 1 780 38 V 30 H 560 V 38 A 14 14 0 0 1 574 24 Z" fill="#818CF8"/>
+      <polygon points="582,45 589,58 575,58" fill="#1E1B4B" stroke="#818CF8" stroke-width="1.4" stroke-linejoin="round"/>
+      <text x="598" y="57" font-size="14.5" font-weight="700" fill="#F0F6FC">Verification Suite</text>
+      <text x="576" y="77" font-size="12" fill="#8B949E">Linux CI · Windows CI</text>
+
+      <rect x="576" y="92" width="188" height="26" rx="6" fill="#0D1117" stroke="#262C36" stroke-width="1"/>
+      <text x="587" y="109" font-size="12" fill="#E6EDF3">39 xUnit Domain Tests</text>
+
+      <rect x="576" y="125" width="188" height="26" rx="6" fill="#0D1117" stroke="#262C36" stroke-width="1"/>
+      <text x="587" y="142" font-size="12" fill="#E6EDF3">307 Headless UI Checks</text>
+
+      <rect x="576" y="158" width="188" height="26" rx="6" fill="#0D1117" stroke="#262C36" stroke-width="1"/>
+      <text x="587" y="175" font-size="12" fill="#E6EDF3">WCAG AA Contrast Sweeps</text>
+    </g>
+
+    <text x="400" y="230" text-anchor="middle" font-size="11.5" fill="#8B949E">Separating Core from WinForms keeps scheduling &amp; persistence testable on Linux and Docker</text>
+  </g>
+</svg>

@@ -203,14 +203,19 @@ namespace LongTimer
     {
         public TrackerDefinition Tracker;
         readonly Font heading = new Font("Segoe UI Semibold", 10);
-        readonly Font labels = new Font("Segoe UI", 8);
+        readonly Font labels = new Font("Segoe UI", 8.25f);
+        readonly Font valuesFont = new Font("Segoe UI Semibold", 8.25f);
+        readonly ToolTip tip = new ToolTip { InitialDelay = 120, ReshowDelay = 80, AutoPopDelay = 4000 };
+        RectangleF[] weekHitRects = Array.Empty<RectangleF>();
+        string[] weekTooltips = Array.Empty<string>();
+        int hoveredWeek = -1;
         const TextFormatFlags textFlags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
 
         public TrackerChart()
         {
             DoubleBuffered = true;
             BackColor = UI.CardBg;
-            SetStyle(ControlStyles.ResizeRedraw, true);
+            SetStyle(ControlStyles.ResizeRedraw | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
             AccessibleName = "Weekly record counts and current status counts";
         }
 
@@ -220,8 +225,56 @@ namespace LongTimer
             {
                 heading.Dispose();
                 labels.Dispose();
+                valuesFont.Dispose();
+                tip.Dispose();
             }
             base.Dispose(disposing);
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            int next = -1;
+            for (int i = 0; i < weekHitRects.Length; i++)
+            {
+                if (weekHitRects[i].Contains(e.Location))
+                {
+                    next = i;
+                    break;
+                }
+            }
+            if (next != hoveredWeek)
+            {
+                hoveredWeek = next;
+                tip.SetToolTip(this, next >= 0 && next < weekTooltips.Length ? weekTooltips[next] : "");
+                Cursor = next >= 0 ? Cursors.Hand : Cursors.Default;
+                Invalidate();
+            }
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+            if (hoveredWeek != -1)
+            {
+                hoveredWeek = -1;
+                tip.SetToolTip(this, "");
+                Cursor = Cursors.Default;
+                Invalidate();
+            }
+        }
+
+        static GraphicsPath RoundedTopBar(RectangleF rect, float radius)
+        {
+            var path = new GraphicsPath();
+            float r = Math.Max(0.5f, Math.Min(radius, Math.Min(rect.Width / 2f, rect.Height)));
+            float d = r * 2f;
+            path.AddLine(rect.Left, rect.Bottom, rect.Left, rect.Top + r);
+            path.AddArc(rect.Left, rect.Top, d, d, 180, 90);
+            path.AddArc(rect.Right - d, rect.Top, d, d, 270, 90);
+            path.AddLine(rect.Right, rect.Top + r, rect.Right, rect.Bottom);
+            path.CloseFigure();
+            return path;
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -229,59 +282,139 @@ namespace LongTimer
             var g = e.Graphics;
             g.Clear(UI.CardBg);
             if (Tracker == null || Width < 320 || Height < 85)
+            {
+                weekHitRects = Array.Empty<RectangleF>();
+                weekTooltips = Array.Empty<string>();
                 return;
+            }
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            int leftWidth = Width * 56 / 100;
-            TextRenderer.DrawText(g, "Records by week", heading, new Point(0, 6), UI.Green, textFlags);
-            TextRenderer.DrawText(g, "Current status", heading, new Point(leftWidth + 15, 6), UI.Green, textFlags);
-            int top = TextRenderer.MeasureText("Ag", heading).Height + 14;
+            int leftWidth = Width * 55 / 100;
+            int chartRight = leftWidth - 16;
+            TextRenderer.DrawText(g, "Records by week", heading, new Point(0, 4), UI.Green, textFlags);
+            TextRenderer.DrawText(g, "Current status", heading, new Point(leftWidth + 16, 4), UI.Green, textFlags);
+
+            int top = TextRenderer.MeasureText("Ag", heading).Height + 16;
             var today = DateTime.Today;
             var weekly = TrackerStats.RecentWeeks(Tracker.Records, today, 8);
             double max = Math.Max(1, weekly.Max());
-            float width = (leftWidth - 12) / 8f;
+            float slotWidth = Math.Max(16f, chartRight / 8f);
             int baseline = Height - 24;
-            using (var brush = new SolidBrush(UI.StatusRunningFg))
-            using (var quiet = new SolidBrush(UI.Line))
-            using (var line = new Pen(UI.Line))
+            int plotTop = top + 14;
+            int plotHeight = Math.Max(16, baseline - plotTop);
+
+            var hitRects = new RectangleF[weekly.Length];
+            var tips = new string[weekly.Length];
+
+            using (var line = new Pen(UI.Line, 1f))
+            using (var guide = new Pen(Color.FromArgb(UI.IsDark ? 80 : 120, UI.Line), 1f) { DashPattern = new[] { 4f, 4f } })
+            using (var stubBrush = new SolidBrush(Color.FromArgb(UI.IsDark ? 95 : 150, UI.Line)))
             {
-                g.DrawLine(line, leftWidth, top, leftWidth, Height - 2);
-                g.DrawLine(line, 0, baseline, leftWidth - 12, baseline);
+                // Subtle vertical divider between chart panels
+                g.DrawLine(line, leftWidth, top - 4, leftWidth, Height - 4);
+                // Horizontal dashed guide lines (top & middle) + solid baseline
+                g.DrawLine(guide, 0, plotTop, chartRight, plotTop);
+                g.DrawLine(guide, 0, plotTop + plotHeight / 2f, chartRight, plotTop + plotHeight / 2f);
+                g.DrawLine(line, 0, baseline, chartRight, baseline);
+
                 var first = TrackerStats.WeekStart(today).AddDays(-49);
                 for (int i = 0; i < weekly.Length; i++)
                 {
-                    int height = (int)Math.Round((baseline - top - 20) * weekly[i] / max);
-                    float x = i * width + width * .18f;
-                    if (height > 0)
-                        g.FillRectangle(brush, x, baseline - height, width * .64f, height);
-                    string stamp = first.AddDays(i * 7).ToString("dd MMM");
+                    var weekDate = first.AddDays(i * 7);
+                    string stamp = weekDate.ToString("dd MMM");
+                    tips[i] = "Week of " + stamp + ": " + weekly[i] + (weekly[i] == 1 ? " record" : " records");
+
+                    float slotLeft = i * slotWidth;
+                    float barW = Math.Min(30f, slotWidth * 0.58f);
+                    float x = slotLeft + (slotWidth - barW) / 2f;
+                    hitRects[i] = new RectangleF(slotLeft, plotTop - 16, slotWidth, baseline - (plotTop - 16) + 22);
+
+                    bool dimmed = hoveredWeek >= 0 && hoveredWeek != i;
+                    int topAlpha = dimmed ? 115 : 255;
+                    int botAlpha = dimmed ? 75 : 145;
+
+                    float barH = (float)Math.Round(plotHeight * weekly[i] / max);
+                    if (weekly[i] > 0 && barH >= 4f)
+                    {
+                        var barRect = new RectangleF(x, baseline - barH, barW, barH);
+                        float radius = Math.Min(6f, Math.Min(barW / 3f, barH / 2f));
+                        using (var path = RoundedTopBar(barRect, radius))
+                        using (var grad = new LinearGradientBrush(
+                            new RectangleF(barRect.X, barRect.Y - 1f, barRect.Width, barRect.Height + 2f),
+                            Color.FromArgb(topAlpha, UI.StatusRunningFg),
+                            Color.FromArgb(botAlpha, UI.StatusRunningFg),
+                            LinearGradientMode.Vertical))
+                        {
+                            g.FillPath(grad, path);
+                        }
+                        string valText = weekly[i].ToString();
+                        Size valSize = TextRenderer.MeasureText(valText, valuesFont, Size.Empty, textFlags);
+                        int valX = (int)Math.Round(x + (barW - valSize.Width) / 2f);
+                        TextRenderer.DrawText(g, valText, valuesFont, new Point(valX, (int)(baseline - barH - valSize.Height - 3)), dimmed ? UI.Muted : UI.Green, textFlags);
+                    }
+                    else
+                    {
+                        using (var stub = UI.Round(new RectangleF(x, baseline - 3f, barW, 3f), 1.5f))
+                            g.FillPath(stubBrush, stub);
+                    }
+
                     if (i % 2 == 0 || i == 7)
-                        TextRenderer.DrawText(g, stamp, labels, new Point((int)x, baseline + 5), UI.Muted, textFlags);
-                    if (weekly[i] > 0)
-                        TextRenderer.DrawText(g, weekly[i].ToString(), labels, new Point((int)x, baseline - height - 18), UI.Green, textFlags);
+                    {
+                        Size lblSize = TextRenderer.MeasureText(stamp, labels, Size.Empty, textFlags);
+                        int lblX = (int)Math.Max(0, Math.Min(chartRight - lblSize.Width, Math.Round(x + (barW - lblSize.Width) / 2f)));
+                        TextRenderer.DrawText(g, stamp, labels, new Point(lblX, baseline + 6), hoveredWeek == i ? UI.Green : UI.Muted, textFlags);
+                    }
                 }
+
+                weekHitRects = hitRects;
+                weekTooltips = tips;
+
                 var groups = Tracker.Statuses.Select(stage => new KeyValuePair<string, int>(stage.Name, Tracker.Records.Count(item => item.StatusId == stage.Id))).ToList();
                 if (groups.Count == 0)
                     return;
+                int total = Math.Max(1, groups.Sum(group => group.Value));
                 int rowHeight = TextRenderer.MeasureText("Ag", labels).Height;
-                int capacity = Math.Max(2, (Height - top - 2) / rowHeight);
+                int capacity = Math.Max(2, (Height - top - 6) / (rowHeight + 12));
                 if (groups.Count > capacity)
                 {
                     int remainder = groups.Skip(capacity - 1).Sum(group => group.Value);
                     groups = groups.Take(capacity - 1).ToList();
                     groups.Add(new KeyValuePair<string, int>("Other statuses", remainder));
                 }
-                int biggest = Math.Max(1, groups.Max(group => group.Value));
-                int row = Math.Min(28, Math.Max(rowHeight, (Height - top - 2) / groups.Count));
-                int labelWidth = Math.Min((Width - leftWidth) / 2, groups.Max(group => TextRenderer.MeasureText(group.Key, labels).Width) + 7);
-                int xBar = leftWidth + 15 + labelWidth, barWidth = Math.Max(10, Width - xBar - 30);
-                for (int i = 0; i < groups.Count; i++)
+
+                int rowPitch = Math.Min(38, Math.Max(rowHeight + 12, (Height - top - 8) / groups.Count));
+                int panelLeft = leftWidth + 16;
+                int panelWidth = Math.Max(60, Width - panelLeft - 4);
+                int barHStatus = 9;
+                int trackRadius = barHStatus / 2;
+
+                using (var trackBrush = new SolidBrush(UI.Line))
                 {
-                    int y = top + i * row;
-                    TextRenderer.DrawText(g, groups[i].Key, labels, new Rectangle(leftWidth + 15, y, labelWidth - 3, row), UI.Green, textFlags | TextFormatFlags.EndEllipsis);
-                    g.FillRectangle(quiet, xBar, y + 4, barWidth, Math.Max(3, row - 9));
-                    if (groups[i].Value > 0)
-                        g.FillRectangle(brush, xBar, y + 4, barWidth * groups[i].Value / biggest, Math.Max(3, row - 9));
-                    TextRenderer.DrawText(g, groups[i].Value.ToString(), labels, new Point(xBar + barWidth + 6, y), UI.Muted, textFlags);
+                    for (int i = 0; i < groups.Count; i++)
+                    {
+                        int y = top + i * rowPitch;
+                        int pct = (int)Math.Round(100.0 * groups[i].Value / total);
+                        string metric = groups[i].Value + " · " + pct + "%";
+                        Size metricSize = TextRenderer.MeasureText(metric, valuesFont, Size.Empty, textFlags);
+
+                        TextRenderer.DrawText(g, groups[i].Key, labels, new Rectangle(panelLeft, y, Math.Max(20, panelWidth - metricSize.Width - 10), rowHeight), UI.Green, textFlags | TextFormatFlags.EndEllipsis);
+                        TextRenderer.DrawText(g, metric, valuesFont, new Point(panelLeft + panelWidth - metricSize.Width, y), UI.Muted, textFlags);
+
+                        int barY = y + rowHeight + 4;
+                        if (barY + barHStatus <= Height - 2)
+                        {
+                            using (var track = UI.Round(new RectangleF(panelLeft, barY, panelWidth, barHStatus), trackRadius))
+                                g.FillPath(trackBrush, track);
+
+                            if (groups[i].Value > 0)
+                            {
+                                float fillW = Math.Max(barHStatus, panelWidth * groups[i].Value / (float)total);
+                                int shadeAlpha = i == groups.Count - 1 ? 255 : Math.Max(155, 215 - (groups.Count - 1 - i) * 30);
+                                using (var fillBrush = new SolidBrush(Color.FromArgb(shadeAlpha, UI.StatusRunningFg)))
+                                using (var fill = UI.Round(new RectangleF(panelLeft, barY, fillW, barHStatus), trackRadius))
+                                    g.FillPath(fillBrush, fill);
+                            }
+                        }
+                    }
                 }
             }
         }
